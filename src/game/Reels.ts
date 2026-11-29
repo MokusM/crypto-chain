@@ -1,0 +1,120 @@
+import { BlurFilter, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import gsap from 'gsap';
+import { REELS } from '../constants/layout';
+import type { SymbolId } from '../constants/symbols';
+import type { SpinTiming } from '../constants/timing';
+import type { Cell } from '../slot/evaluate';
+import { STRIPS } from '../slot/strips';
+import { pictureKey } from './assets';
+import { SymbolView } from './SymbolView';
+
+const rowY = (row: number) => (row - (REELS.rows - 1) / 2) * REELS.cellHeight;
+const columnX = (column: number) => (column - (REELS.columns - 1) / 2) * REELS.cellWidth;
+
+export class Reels extends Container {
+	readonly columns: SymbolView[][];
+	private readonly strips: Container[];
+	private readonly blurs: BlurFilter[];
+
+	constructor(rows: SymbolId[][]) {
+		super({ label: 'reels' });
+		this.position.set(REELS.centerX, REELS.centerY);
+
+		const spinLayer = new Container({ label: 'spin-layer' });
+		const mask = new Graphics()
+			.rect(
+				(-REELS.columns / 2) * REELS.cellWidth - 20,
+				(-REELS.rows / 2) * REELS.cellHeight,
+				REELS.columns * REELS.cellWidth + 40,
+				REELS.rows * REELS.cellHeight,
+			)
+			.fill(0xffffff);
+		spinLayer.addChild(mask);
+		spinLayer.mask = mask;
+
+		this.strips = Array.from({ length: REELS.columns }, (_, column) => {
+			const strip = new Container({ label: `strip-${column}`, x: columnX(column), visible: false });
+			spinLayer.addChild(strip);
+			return strip;
+		});
+
+		this.blurs = this.strips.map(() => new BlurFilter({ strengthX: 0, strengthY: 0, quality: 2 }));
+
+		this.columns = Array.from({ length: REELS.columns }, (_, column) =>
+			Array.from({ length: REELS.rows }, (_, row) => {
+				const view = new SymbolView(rows[row][column]);
+				view.position.set(columnX(column), rowY(row));
+				return view;
+			}),
+		);
+
+		this.addChild(spinLayer, ...this.columns.flat());
+	}
+
+	spin(result: SymbolId[][], timing: SpinTiming) {
+		this.dimAll(false);
+		return Promise.all(result.map((symbols, column) => this.spinColumn(column, symbols, timing)));
+	}
+
+	async showWins(cells: Cell[]) {
+		if (cells.length === 0) return;
+		const winners = new Set(cells.map(({ column, row }) => this.columns[column][row]));
+		for (const view of this.columns.flat()) view.dim(!winners.has(view));
+		await Promise.all([...winners].map((view) => view.playWin()));
+	}
+
+	dimAll(dimmed: boolean) {
+		for (const view of this.columns.flat()) view.dim(dimmed);
+	}
+
+	private spinColumn(column: number, result: SymbolId[], timing: SpinTiming) {
+		const views = this.columns[column];
+		const strip = this.strips[column];
+		const blur = this.blurs[column];
+		const duration = timing.duration + timing.stagger * column;
+		const source = STRIPS[column];
+		const start = Math.floor(Math.random() * source.length);
+		const filler = Array.from(
+			{ length: Math.ceil(timing.speed * duration) },
+			(_, index) => source[(start + index) % source.length],
+		);
+		const sequence = [...result, ...filler, ...views.map((view) => view.id)];
+		const distance = (sequence.length - REELS.rows) * REELS.cellHeight;
+
+		strip.removeChildren().forEach((child) => child.destroy());
+		sequence.forEach((id, index) => {
+			const sprite = new Sprite({ texture: Texture.from(pictureKey(id)), anchor: 0.5 });
+			sprite.scale.set(REELS.symbolScale);
+			sprite.y = rowY(index - (sequence.length - REELS.rows));
+			strip.addChild(sprite);
+		});
+		strip.y = 0;
+		strip.visible = true;
+		for (const view of views) view.visible = false;
+
+		return new Promise<void>((resolve) => {
+			gsap.timeline({
+				onComplete: () => {
+					strip.visible = false;
+					views.forEach((view, row) => {
+						view.setSymbol(result[row]);
+						view.visible = true;
+						view.playLanding();
+					});
+					resolve();
+				},
+			})
+				.to(strip, { y: -timing.bounce * REELS.cellHeight, duration: timing.windup, ease: 'power2.out' })
+				.call(() => {
+					blur.strengthY = 0;
+					if (timing.blur) strip.filters = [blur];
+				})
+				.to(blur, { strengthY: timing.blur, duration: 0.1 }, '<')
+				.to(strip, { y: distance + timing.bounce * REELS.cellHeight, duration, ease: 'power1.in' }, '<')
+				.call(() => {
+					strip.filters = [];
+				})
+				.to(strip, { y: distance, duration: timing.land, ease: 'power2.out' });
+		});
+	}
+}

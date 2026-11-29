@@ -1,0 +1,100 @@
+scatter.png
+size:2033,686
+filter:Linear,Linear
+2T
+bounds:1970,291,59,65
+offsets:3,2,66,71
+A
+bounds:1970,426,61,66
+offsets:4,2,68,72
+C
+bounds:1966,155,62,67
+offsets:3,2,69,72
+E
+bounds:1970,358,61,66
+offsets:4,3,69,73
+Electric FX 07_00000
+bounds:2,344,340,190
+rotate:90
+Electric FX 07_00001
+bounds:2,2,340,190
+rotate:90
+Electric FX 07_00002
+bounds:194,344,340,190
+rotate:90
+Electric FX 07_00003
+bounds:194,2,340,190
+rotate:90
+Electric FX 07_00004
+bounds:386,344,340,190
+rotate:90
+Electric FX 07_00005
+bounds:386,2,340,190
+rotate:90
+Electric FX 07_00006
+bounds:578,344,340,190
+rotate:90
+Electric FX 07_00007
+bounds:578,2,340,190
+rotate:90
+Electric FX 07_00008
+bounds:770,344,340,190
+rotate:90
+Electric FX 07_00009
+bounds:770,2,340,190
+rotate:90
+Electric FX 07_00010
+bounds:962,344,340,190
+rotate:90
+Electric FX 07_00011
+bounds:962,2,340,190
+rotate:90
+Electric FX 07_00012
+bounds:1154,344,340,190
+rotate:90
+Electric FX 07_00013
+bounds:1154,2,340,190
+rotate:90
+Electric FX 07_00014
+bounds:1346,494,340,190
+Electric FX 07_00015
+bounds:1688,494,340,190
+Electric FX 07_00016
+bounds:1346,152,340,190
+rotate:90
+Electric FX 07_00017
+bounds:1538,152,340,190
+rotate:90
+R
+bounds:1896,196,64,68
+offsets:4,2,72,73
+rotate:90
+S
+bounds:1896,132,62,67
+offsets:4,2,69,72
+rotate:90
+T
+bounds:1970,224,58,65
+offsets:4,2,66,71
+chip
+bounds:1730,51,171,164
+offsets:1,1,173,166
+rotate:90
+chip-light
+bounds:1730,262,238,230
+offsets:9,10,256,250
+light_1
+bounds:1346,18,132,119
+offsets:1,1,133,124
+rotate:90
+light_2
+bounds:1467,26,124,116
+offsets:1,0,125,117
+rotate:90
+light_3
+bounds:1585,45,105,94
+offsets:4,2,112,100
+rotate:90
+light_4
+bounds:1896,55,81,75
+offsets:25,12,113,92

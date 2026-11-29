@@ -1,0 +1,11 @@
+bitcoin-animation.png
+size:485,218
+filter:Linear,Linear
+light
+bounds:383,10,100,206
+lightcoin
+bounds:229,54,152,162
+lightcoin-light
+bounds:2,2,214,225
+offsets:8,7,230,240
+rotate:90

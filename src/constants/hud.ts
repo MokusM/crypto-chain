@@ -1,0 +1,7 @@
+export const CURRENCY = 'FUN';
+
+export const BETS = [1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000];
+
+export const START_BET_INDEX = BETS.indexOf(100_000);
+
+export const START_BALANCE = 1_000_000;
