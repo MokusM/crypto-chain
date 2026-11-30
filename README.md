@@ -2,6 +2,8 @@
 
 Слот 5 × 3 у валюті FUN, без справжніх грошей. Гра вже вийшла; тут вона зібрана наново з макета Figma й анімацій Spine від аніматора.
 
+Наживо: https://mokusm.github.io/crypto-chain/. Кожен пуш у `main` збирає й викладає гру через GitHub Actions (`.github/workflows/pages.yml`).
+
 ## Стек
 
 - Vite, Vue 3, TypeScript, SCSS
