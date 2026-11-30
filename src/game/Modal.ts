@@ -1,7 +1,7 @@
 import { BlurFilter, Container, FillGradient, Graphics, Sprite, Text, type TextStyleOptions } from 'pixi.js';
 import gsap from 'gsap';
 import { DESIGN, DIGITAL_FONT } from '../constants/layout';
-import { MODAL_SHADE, type ModalPiece, type ModalSpec, type ValueLook } from '../constants/modals';
+import { MODAL_SHADE, type ModalPiece, type ModalSpec, type Placement, type ValueLook } from '../constants/modals';
 import { MODAL_TIMING } from '../constants/timing';
 
 interface Look {
@@ -65,19 +65,22 @@ interface Moving {
 	piece: ModalPiece;
 }
 
+const SHADE_COVER = 20000;
+
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 export class Modal extends Container {
+	private readonly frame = new Container({ label: 'frame' });
 	private readonly content = new Container();
 	private readonly value = new Container({ label: 'value' });
 	private readonly texts: Text[] = [];
 	private readonly moving: Moving[] = [];
 	private loops: gsap.core.Animation[] = [];
 
-	constructor(private readonly spec: ModalSpec) {
+	constructor(readonly spec: ModalSpec) {
 		super({ label: spec.label, visible: false, alpha: 0 });
 		const shade = new Graphics()
-			.rect(-DESIGN.width, -DESIGN.height, DESIGN.width * 3, DESIGN.height * 3)
+			.rect(-SHADE_COVER, -SHADE_COVER, SHADE_COVER * 2, SHADE_COVER * 2)
 			.fill({ color: MODAL_SHADE.color, alpha: MODAL_SHADE.alpha });
 
 		const look = LOOKS[spec.value.look];
@@ -114,10 +117,16 @@ export class Modal extends Container {
 		const center = { x: spec.value.x, y: DESIGN.height / 2 };
 		this.content.pivot.set(center.x, center.y);
 		this.content.position.set(center.x, center.y);
-		this.addChild(shade, this.content);
+		this.frame.addChild(this.content);
+		this.addChild(shade, this.frame);
 		this.eventMode = 'static';
 		this.cursor = 'pointer';
 		this.reset();
+	}
+
+	place({ x, y, scale }: Placement) {
+		this.frame.position.set(x, y);
+		this.frame.scale.set(scale);
 	}
 
 	private reset() {

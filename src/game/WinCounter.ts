@@ -33,6 +33,11 @@ export class WinCounter extends Text {
 		this.alpha = 0;
 	}
 
+	place({ x, y, fontSize }: { x: number; y: number; fontSize: number }) {
+		this.position.set(x, y);
+		this.style.fontSize = fontSize;
+	}
+
 	show(amount: number, from = 0) {
 		this.state.value = from;
 		this.text = spaced(from);

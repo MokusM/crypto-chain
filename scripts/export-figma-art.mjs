@@ -36,6 +36,13 @@ const ART = {
 	'151:81': 'modals/big-win-coins',
 	'151:83': 'modals/big-win-amount',
 	'151:85': 'modals/big-win-title',
+	'151:140': 'mobile/room',
+	'151:141': 'mobile/monitor-leg',
+	'151:142': 'mobile/headphones',
+	'151:143': 'mobile/bull',
+	'151:144': 'mobile/keyboard',
+	'151:247': 'mobile/bonus-background',
+	'151:248': 'mobile/bonus-counter',
 };
 
 const probe = (file) => {

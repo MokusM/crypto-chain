@@ -1,6 +1,7 @@
 import { BlurFilter, Container, Text, type TextStyleOptions } from 'pixi.js';
 import gsap from 'gsap';
-import { DIGITAL_FONT, FREE_SPINS_COUNTER, LABEL_FONT } from '../constants/layout';
+import { DIGITAL_FONT, LABEL_FONT } from '../constants/layout';
+import type { CounterSpec } from '../constants/scenes';
 import { createLayer } from './createLayer';
 
 const LIT: TextStyleOptions = { fill: '#a6ffae', stroke: { color: '#0a4320', width: 2 } };
@@ -24,12 +25,20 @@ class GlowText extends Container {
 }
 
 export class FreeSpinsCounter extends Container {
-	private readonly cells: GlowText[];
+	private cells: GlowText[] = [];
 	private readonly digits = new Container({ label: 'digits' });
+	private spec?: CounterSpec;
+	private value = 0;
 
 	constructor() {
 		super({ label: 'free-spins-counter', alpha: 0, visible: false });
-		const { plate, label, digits } = FREE_SPINS_COUNTER;
+	}
+
+	apply(spec: CounterSpec) {
+		this.spec = spec;
+		const { plate, label, digits } = spec;
+		for (const child of this.removeChildren()) if (child !== this.digits) child.destroy({ children: true });
+		for (const cell of this.digits.removeChildren()) cell.destroy({ children: true });
 
 		const caption = new GlowText({ fontFamily: LABEL_FONT, fontSize: label.fontSize });
 		caption.text = 'FREE SPINS';
@@ -45,10 +54,15 @@ export class FreeSpinsCounter extends Container {
 		this.digits.position.copyFrom(this.digits.pivot);
 
 		this.addChild(createLayer(plate), caption, this.digits);
+		this.pivot.set(0, 0);
+		this.position.set(0, 0);
+		this.scale.set(1);
+		this.set(this.value);
 	}
 
 	fit(left: number, right: number) {
-		const { board } = FREE_SPINS_COUNTER;
+		const board = this.spec?.board;
+		if (!board) return;
 		const scale = Math.min(1, (right - Math.max(left, board.x)) / board.width);
 		const centerX = board.x + board.width / 2;
 		const centerY = board.y + board.height / 2;
@@ -58,6 +72,7 @@ export class FreeSpinsCounter extends Container {
 	}
 
 	set(value: number) {
+		this.value = value;
 		const text = String(Math.max(value, 0)).padStart(this.cells.length, ' ').slice(-this.cells.length);
 		this.cells.forEach((cell, index) => {
 			cell.text = text[index].trim();

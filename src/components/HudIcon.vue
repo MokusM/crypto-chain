@@ -29,6 +29,21 @@
 			<path class="icon__heavy" d="M6.8 15a6 6 0 0 0 10.8-1" />
 			<path class="icon__fill" d="m20.4 15-5.4-1.9 3.7-2.6z" />
 		</template>
+		<template v-else-if="name === 'menu'">
+			<path class="icon__bold" d="M7.5 8.5h9M7.5 12h9M7.5 15.5h9" />
+		</template>
+		<template v-else-if="name === 'coins'">
+			<path
+				class="icon__solid"
+				d="M8.5 8.4c0-1.5 2.5-2.7 5.7-2.7s5.7 1.2 5.7 2.7v2.4c0 1.5-2.5 2.7-5.7 2.7s-5.7-1.2-5.7-2.7z"
+			/>
+			<path class="icon__rim" d="M8.5 8.4c0 1.5 2.5 2.7 5.7 2.7s5.7-1.2 5.7-2.7" />
+			<path
+				class="icon__solid"
+				d="M4.1 13.2c0-1.5 2.5-2.7 5.7-2.7s5.7 1.2 5.7 2.7v2.4c0 1.5-2.5 2.7-5.7 2.7s-5.7-1.2-5.7-2.7z"
+			/>
+			<path class="icon__rim" d="M4.1 13.2c0 1.5 2.5 2.7 5.7 2.7s5.7-1.2 5.7-2.7" />
+		</template>
 		<template v-else-if="name === 'turbo'">
 			<path d="M13.5 4 6.5 13h5l-1 7 7-9h-5z" />
 		</template>
@@ -41,7 +56,9 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ name: 'home' | 'sound' | 'mute' | 'info' | 'minus' | 'plus' | 'spin' | 'turbo' | 'auto' }>();
+defineProps<{
+	name: 'home' | 'sound' | 'mute' | 'info' | 'minus' | 'plus' | 'spin' | 'turbo' | 'auto' | 'menu' | 'coins';
+}>();
 </script>
 
 <style scoped lang="scss">
@@ -61,6 +78,17 @@ defineProps<{ name: 'home' | 'sound' | 'mute' | 'info' | 'minus' | 'plus' | 'spi
 
 	&__heavy {
 		stroke-width: 2.4;
+	}
+
+	&__solid {
+		fill: currentColor;
+		stroke: #1c1c1c;
+		stroke-width: 0.9;
+	}
+
+	&__rim {
+		stroke: #1c1c1c;
+		stroke-width: 0.9;
 	}
 
 	&__fill,

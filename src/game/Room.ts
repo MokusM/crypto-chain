@@ -1,8 +1,12 @@
 import { Container, Rectangle } from 'pixi.js';
 import { Physics, RegionAttachment, Spine } from '@esotericsoftware/spine-pixi-v8';
-import { BUY_BUTTON_SLOT, BUY_BUTTON_SLOTS, ROOM, ROOM_ANIMATION } from '../constants/layout';
+import { BUY_BUTTON_SLOT, BUY_BUTTON_SLOTS, ROOM_ANIMATION } from '../constants/layout';
+import type { Box } from '../constants/scenes';
 import { atlasKey, skeletonKey } from './assets';
-import { createLayer } from './createLayer';
+
+const AREA_SCALE = 0.62;
+
+const isBuySlot = (name: string) => BUY_BUTTON_SLOTS.includes(name);
 
 const createRoomAnimation = (visibleSlots: (name: string) => boolean) => {
 	const animation = Spine.from({ skeleton: skeletonKey('room'), atlas: atlasKey('room') });
@@ -16,43 +20,49 @@ const createRoomAnimation = (visibleSlots: (name: string) => boolean) => {
 	return animation;
 };
 
-export class Room extends Container {
-	readonly buyButton: Container;
-	readonly buyArea: Rectangle;
-	private readonly buyAnimation: Spine;
+export const createRoomLight = () => {
+	const light = createRoomAnimation((name) => !isBuySlot(name));
+	light.label = 'room-light';
+	return light;
+};
+
+export class BuyButton extends Container {
+	private readonly area: Rectangle;
+	private readonly animation: Spine;
 
 	constructor() {
-		super({ label: 'room' });
-		const isBuySlot = (name: string) => BUY_BUTTON_SLOTS.includes(name);
-		const room = createRoomAnimation((name) => !isBuySlot(name));
-		this.buyAnimation = createRoomAnimation(isBuySlot);
-		this.buyArea = this.slotBounds(BUY_BUTTON_SLOT, 0.62);
-
-		this.buyButton = new Container({ label: 'buy-button', eventMode: 'static', cursor: 'pointer' });
-		this.buyButton.hitArea = this.buyArea;
-		this.buyButton.addChild(this.buyAnimation);
-		this.buyAnimation.position.set(ROOM_ANIMATION.x, ROOM_ANIMATION.y);
-
-		this.addChild(createLayer(ROOM), room);
+		super({ label: 'buy-button', eventMode: 'static', cursor: 'pointer' });
+		this.animation = createRoomAnimation(isBuySlot);
+		this.area = this.slotBounds(BUY_BUTTON_SLOT, AREA_SCALE);
+		this.hitArea = this.area;
+		this.addChild(this.animation);
 	}
 
-	fitBuyButton(left: number, right: number) {
-		const area = this.buyArea;
+	fit(left: number, right: number) {
+		const area = this.area;
 		const scale = Math.min(1, (right - Math.max(left, area.x)) / area.width);
 		const centerX = area.x + area.width / 2;
 		const centerY = area.y + area.height / 2;
-		this.buyButton.pivot.set(centerX, centerY);
-		this.buyButton.scale.set(scale);
-		this.buyButton.position.set(Math.max(area.x, left) + (area.width * scale) / 2, centerY);
+		this.pivot.set(centerX, centerY);
+		this.scale.set(scale);
+		this.position.set(Math.max(area.x, left) + (area.width * scale) / 2, centerY);
 	}
 
-	showBuyButton(visible: boolean) {
-		this.buyButton.eventMode = visible ? 'static' : 'none';
-		this.buyButton.visible = visible;
+	place(to: Box) {
+		const area = this.area;
+		const scale = to.width / (area.width / AREA_SCALE);
+		this.pivot.set(area.x + area.width / 2, area.y + area.height / 2);
+		this.scale.set(scale);
+		this.position.set(to.x + to.width / 2, to.y + to.height / 2);
+	}
+
+	show(visible: boolean) {
+		this.eventMode = visible ? 'static' : 'none';
+		this.visible = visible;
 	}
 
 	private slotBounds(name: string, scale: number) {
-		const skeleton = this.buyAnimation.skeleton;
+		const skeleton = this.animation.skeleton;
 		const slot = skeleton.findSlot(name);
 		const attachment = slot?.getAttachment();
 		if (!slot || !(attachment instanceof RegionAttachment)) return new Rectangle();

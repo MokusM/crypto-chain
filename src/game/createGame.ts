@@ -1,22 +1,23 @@
 import { Application, Container } from 'pixi.js';
-import { DESIGN, EDGE_MARGIN, HUD, LAYERS, SAFE_AREA, SIDE_COLUMN_RIGHT } from '../constants/layout';
-import { BIG_WIN_MODAL, FREE_SPINS_MODAL, TOTAL_WIN_MODAL } from '../constants/modals';
+import { EDGE_MARGIN, SIDE_COLUMN_RIGHT } from '../constants/layout';
+import { BIG_WIN_MODAL, FREE_SPINS_MODAL, MOBILE_MODAL_FRAME, TOTAL_WIN_MODAL } from '../constants/modals';
 import { BIG_WIN, BUY_FREE_SPINS } from '../constants/paytable';
+import { sceneFor, type SceneMode, type SceneSpec } from '../constants/scenes';
 import { START_GRID } from '../constants/symbols';
 import { CALM_SPIN, MODAL_TIMING, NORMAL_SPIN, TURBO_SPIN } from '../constants/timing';
 import type { SpinOutcome } from '../slot/evaluate';
 import { freeSpin } from '../slot/freeSpins';
 import { createRandom } from '../slot/random';
 import { spin as spinSlot } from '../slot/spin';
-import { loadAssets } from './assets';
+import { loadAssets, loadScene } from './assets';
 import { BonusLook } from './BonusLook';
-import { createLayer } from './createLayer';
 import { money } from './format';
 import { loadFonts } from './fonts';
 import { FreeSpinsCounter } from './FreeSpinsCounter';
 import { Modal, type ModalContent } from './Modal';
 import { Reels } from './Reels';
-import { Room } from './Room';
+import { BuyButton } from './Room';
+import { buildScene, type BuiltScene } from './Scene';
 import { WinCounter } from './WinCounter';
 
 declare global {
@@ -24,11 +25,13 @@ declare global {
 }
 
 export interface StageLayout {
+	mode: SceneMode;
 	scale: number;
 	originX: number;
 	originY: number;
 	hudTop: number;
 	hudWidth: number;
+	modal: { left: number; top: number; scale: number };
 }
 
 export interface SpinOptions {
@@ -66,53 +69,99 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 
 	if (import.meta.env.DEV) globalThis.__PIXI_APP__ = app;
 
-	await Promise.all([loadAssets(), loadFonts()]);
+	await Promise.all([loadAssets(sceneFor(app.screen.width, app.screen.height)), loadFonts()]);
 
-	const room = new Room();
-	const backdrop = new Container({ label: 'backdrop' });
-	backdrop.addChild(room, ...LAYERS.map(createLayer), room.buyButton);
-	const look = new BonusLook(backdrop);
+	const scenery = new Container({ label: 'scenery' });
+	const buyButton = new BuyButton();
+	const look = new BonusLook();
 	const reels = new Reels(START_GRID);
 	const counter = new WinCounter();
 	const freeSpinsCounter = new FreeSpinsCounter();
 	const freeSpinsModal = new Modal(FREE_SPINS_MODAL);
 	const totalWinModal = new Modal(TOTAL_WIN_MODAL);
 	const bigWinModal = new Modal(BIG_WIN_MODAL);
+	const modals = [freeSpinsModal, totalWinModal, bigWinModal];
 	const world = new Container({ label: 'world' });
-	world.addChild(
-		backdrop,
-		look.scene,
-		reels,
-		counter,
-		freeSpinsCounter,
-		look.overlay,
-		freeSpinsModal,
-		totalWinModal,
-		bigWinModal,
-	);
+	world.addChild(scenery, reels, counter, freeSpinsCounter, look.overlay, ...modals);
 	app.stage.addChild(world);
 
-	room.buyButton.on('pointertap', () => events.onBuy());
+	buyButton.on('pointertap', () => events.onBuy());
 
-	const fit = () => {
+	const scenes: Partial<Record<SceneMode, BuiltScene>> = {};
+	let spec: SceneSpec | undefined;
+
+	const useScene = async (next: SceneSpec) => {
+		await loadScene(next);
+		const built = (scenes[next.mode] ??= buildScene(next));
+		if (!built.backdrop.parent) scenery.addChild(built.backdrop, built.bonus);
+		built.backdrop.addChildAt(buyButton, built.buyIndex);
+		look.use(built);
+		reels.position.set(next.reels.x, next.reels.y);
+		reels.scale.set(next.reels.scale);
+		counter.place(next.winCounter);
+		freeSpinsCounter.apply(next.counter);
+		if (next.buyButton) buyButton.place(next.buyButton);
+		spec = next;
+	};
+
+	const layout = (current: SceneSpec) => {
 		const { width, height } = app.screen;
-		const cover = Math.max(width / DESIGN.width, height / DESIGN.height);
-		const scale = Math.min(cover, width / SAFE_AREA.width, height / SAFE_AREA.height);
+		const { design, safe } = current;
+		const cover = Math.max(width / design.width, height / design.height);
+		const scale = Math.min(cover, width / safe.width, height / safe.height);
+		const x = (width - design.width * scale) / 2;
+		const y = current.anchor === 'bottom' ? height - design.height * scale : (height - design.height * scale) / 2;
 		world.scale.set(scale);
-		world.position.set((width - DESIGN.width * scale) / 2, (height - DESIGN.height * scale) / 2);
-		const visibleLeft = Math.max(0, -world.x / scale) + EDGE_MARGIN;
-		room.fitBuyButton(visibleLeft, SIDE_COLUMN_RIGHT);
-		freeSpinsCounter.fit(visibleLeft, SIDE_COLUMN_RIGHT);
+		world.position.set(x, y);
+
+		if (!current.buyButton) {
+			const visibleLeft = Math.max(0, -x / scale) + EDGE_MARGIN;
+			buyButton.fit(visibleLeft, SIDE_COLUMN_RIGHT);
+			freeSpinsCounter.fit(visibleLeft, SIDE_COLUMN_RIGHT);
+		}
+
+		const mobile = current.mode === 'mobile';
+		const frame = {
+			x: (width / 2 - x) / scale - MOBILE_MODAL_FRAME.width / 2,
+			y: (height / 2 - y) / scale - MOBILE_MODAL_FRAME.height / 2,
+		};
+		for (const modal of modals) {
+			const { mobile: placement } = modal.spec;
+			modal.place(
+				mobile
+					? { x: frame.x + placement.x, y: frame.y + placement.y, scale: placement.scale }
+					: { x: 0, y: 0, scale: 1 },
+			);
+		}
+
 		events.onLayout({
+			mode: current.mode,
 			scale,
-			originX: world.x,
-			originY: world.y,
-			hudTop: world.y + HUD.y * scale,
+			originX: x,
+			originY: y,
+			hudTop: y + current.hud.y * scale,
 			hudWidth: width / scale,
+			modal: mobile
+				? {
+						left: width / 2 - (MOBILE_MODAL_FRAME.width / 2) * scale,
+						top: height / 2 - (MOBILE_MODAL_FRAME.height / 2) * scale,
+						scale,
+					}
+				: { left: x, top: y, scale },
 		});
 	};
 
-	fit();
+	let queue = Promise.resolve();
+	const fit = () => {
+		queue = queue.then(async () => {
+			const next = sceneFor(app.screen.width, app.screen.height);
+			if (next !== spec) await useScene(next);
+			layout(next);
+		});
+		return queue;
+	};
+
+	await fit();
 	app.renderer.on('resize', fit);
 
 	const seed = readSeed();
@@ -138,7 +187,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 
 	const playFreeSpins = async (awarded: number, { bet, turbo }: SpinOptions) => {
 		await open(freeSpinsModal, { value: awarded, format: String, hold: MODAL_TIMING.freeSpinsHold });
-		room.showBuyButton(false);
+		buyButton.show(false);
 		counter.hide();
 		freeSpinsCounter.set(awarded);
 		await Promise.all([look.set(true), freeSpinsCounter.show(true)]);
@@ -165,7 +214,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		events.onFreeSpins(null);
 		counter.hide();
 		await Promise.all([look.set(false), freeSpinsCounter.show(false)]);
-		room.showBuyButton(true);
+		buyButton.show(true);
 		return total;
 	};
 

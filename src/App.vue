@@ -6,7 +6,8 @@
 		@free-spins="freeSpinsLeft = $event"
 		@modal="modal = $event"
 	/>
-	<GameHud
+	<component
+		:is="layout.mode === 'mobile' ? MobileHud : GameHud"
 		v-if="layout"
 		:layout="layout"
 		:bet="bet"
@@ -39,6 +40,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
 import GameStage from './components/GameStage.vue';
 import GameHud from './components/GameHud.vue';
+import MobileHud from './components/MobileHud.vue';
 import BuyDialog from './components/BuyDialog.vue';
 import { BETS, START_BALANCE, START_BET_INDEX } from './constants/hud';
 import { BUY_FREE_SPINS } from './constants/paytable';

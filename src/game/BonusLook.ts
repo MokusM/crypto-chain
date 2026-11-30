@@ -1,19 +1,27 @@
-import { Container, Graphics } from 'pixi.js';
+import { Graphics } from 'pixi.js';
 import gsap from 'gsap';
-import { BONUS_LAYERS, DESIGN } from '../constants/layout';
-import { createLayer } from './createLayer';
+import type { BuiltScene } from './Scene';
+
+const COVER = 20000;
 
 export class BonusLook {
-	readonly scene = new Container({ label: 'bonus', visible: false });
 	readonly overlay: Graphics;
+	private bonus = false;
+	private scene?: BuiltScene;
 
-	constructor(private readonly backdrop: Container) {
-		this.scene.addChild(...BONUS_LAYERS.map(createLayer));
-		this.overlay = new Graphics()
-			.rect(-DESIGN.width, -DESIGN.height, DESIGN.width * 3, DESIGN.height * 3)
-			.fill({ color: 0xffffff });
+	constructor() {
+		this.overlay = new Graphics().rect(-COVER, -COVER, COVER * 2, COVER * 2).fill({ color: 0xffffff });
 		this.overlay.alpha = 0;
 		this.overlay.eventMode = 'none';
+	}
+
+	use(scene: BuiltScene) {
+		if (this.scene) {
+			this.scene.backdrop.visible = false;
+			this.scene.bonus.visible = false;
+		}
+		this.scene = scene;
+		this.apply();
 	}
 
 	set(bonus: boolean) {
@@ -21,10 +29,16 @@ export class BonusLook {
 			gsap.timeline({ onComplete: resolve })
 				.to(this.overlay, { alpha: 0.75, duration: 0.25, ease: 'power2.in' })
 				.call(() => {
-					this.scene.visible = bonus;
-					this.backdrop.visible = !bonus;
+					this.bonus = bonus;
+					this.apply();
 				})
 				.to(this.overlay, { alpha: 0, duration: 0.6, ease: 'power2.out' });
 		});
+	}
+
+	private apply() {
+		if (!this.scene) return;
+		this.scene.backdrop.visible = !this.bonus;
+		this.scene.bonus.visible = this.bonus;
 	}
 }

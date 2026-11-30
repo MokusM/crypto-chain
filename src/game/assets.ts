@@ -1,7 +1,8 @@
 import { Assets } from 'pixi.js';
 import '@esotericsoftware/spine-pixi-v8';
-import { BONUS_LAYERS, FREE_SPINS_COUNTER, LAYERS, ROOM } from '../constants/layout';
+import type { Layer } from '../constants/layout';
 import { MODAL_LAYERS } from '../constants/modals';
+import type { SceneSpec } from '../constants/scenes';
 import { ROOM_SPINE, SYMBOLS, type SpineSource } from '../constants/symbols';
 
 const url = (path: string) => `${import.meta.env.BASE_URL}${path}`;
@@ -10,28 +11,39 @@ export const skeletonKey = (name: string) => `${name}-skeleton`;
 export const atlasKey = (name: string) => `${name}-atlas`;
 export const pictureKey = (name: string) => `${name}-static`;
 
-function addSpine(name: string, source: SpineSource, keys: string[]) {
-	Assets.add({ alias: skeletonKey(name), src: url(`spine/${source.folder}/${source.skeleton}`) });
-	Assets.add({ alias: atlasKey(name), src: url(`spine/${source.folder}/${source.atlas}`) });
-	keys.push(skeletonKey(name), atlasKey(name));
+const registered = new Set<string>();
+
+const register = (alias: string, src: string) => {
+	if (!registered.has(alias)) Assets.add({ alias, src: url(src) });
+	registered.add(alias);
+	return alias;
+};
+
+const spine = (name: string, source: SpineSource) => [
+	register(skeletonKey(name), `spine/${source.folder}/${source.skeleton}`),
+	register(atlasKey(name), `spine/${source.folder}/${source.atlas}`),
+];
+
+const layers = (list: Layer[]) => [...new Set(list.map((layer) => register(layer.key, layer.src)))];
+
+export const sceneLayers = (scene: SceneSpec) => [
+	...scene.backdrop.filter((item): item is Layer => typeof item !== 'string'),
+	...scene.bonus,
+	scene.counter.plate,
+];
+
+export function loadScene(scene: SceneSpec) {
+	return Assets.load(layers(sceneLayers(scene)));
 }
 
-export async function loadAssets() {
-	const keys: string[] = [];
-
-	for (const layer of [ROOM, ...LAYERS, ...BONUS_LAYERS, FREE_SPINS_COUNTER.plate, ...MODAL_LAYERS]) {
-		if (keys.includes(layer.key)) continue;
-		Assets.add({ alias: layer.key, src: url(layer.src) });
-		keys.push(layer.key);
-	}
-
-	addSpine('room', ROOM_SPINE, keys);
-
-	for (const [id, source] of Object.entries(SYMBOLS)) {
-		addSpine(id, source, keys);
-		Assets.add({ alias: pictureKey(id), src: url(`spine/${source.folder}/static.png`) });
-		keys.push(pictureKey(id));
-	}
-
-	await Assets.load(keys);
+export async function loadAssets(scene: SceneSpec) {
+	const keys = [
+		...spine('room', ROOM_SPINE),
+		...Object.entries(SYMBOLS).flatMap(([id, source]) => [
+			...spine(id, source),
+			register(pictureKey(id), `spine/${source.folder}/static.png`),
+		]),
+		...layers(MODAL_LAYERS),
+	];
+	await Promise.all([Assets.load(keys), loadScene(scene)]);
 }

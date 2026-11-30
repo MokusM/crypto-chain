@@ -9,8 +9,15 @@ export interface ModalPiece extends Layer {
 
 export type ValueLook = 'digital' | 'gold' | 'cyan';
 
+export interface Placement {
+	x: number;
+	y: number;
+	scale: number;
+}
+
 export interface ModalSpec {
 	label: string;
+	mobile: Placement;
 	layers: (ModalPiece | 'value')[];
 	value: { x: number; y: number; fontSize: number; maxWidth: number; look: ValueLook };
 }
@@ -27,8 +34,13 @@ const piece = (name: string, x: number, y: number, width: number, height: number
 
 export const MODAL_SHADE = { color: 0x0b0c0b, alpha: 0.8 };
 
+export const DESKTOP_MODAL_FRAME = { width: 1920, height: 940 };
+
+export const MOBILE_MODAL_FRAME = { width: 780, height: 1220 };
+
 export const FREE_SPINS_MODAL: ModalSpec = {
 	label: 'free-spins-modal',
+	mobile: { x: -570, y: 126, scale: 1 },
 	layers: [
 		piece('shine-green', 147, 158, 1626, 625, 'glow'),
 		piece('free-spins-coins', 412, 87, 1096, 743, 'float'),
@@ -41,6 +53,7 @@ export const FREE_SPINS_MODAL: ModalSpec = {
 
 export const TOTAL_WIN_MODAL: ModalSpec = {
 	label: 'total-win-modal',
+	mobile: { x: -420, y: 234.4, scale: 0.8436 },
 	layers: [
 		piece('shine-gold', 147, 157, 1626, 625, 'glow'),
 		piece('total-win-particles', 505, 52, 844, 767, 'glow'),
@@ -60,6 +73,7 @@ export const TOTAL_WIN_MODAL: ModalSpec = {
 
 export const BIG_WIN_MODAL: ModalSpec = {
 	label: 'big-win-modal',
+	mobile: { x: -419.2, y: 213.6, scale: 0.8433 },
 	layers: [
 		piece('big-win-stream', 109, -290, 1701, 1653, 'glow'),
 		piece('big-win-solana', 1161, 335, 268, 270, 'float'),
@@ -73,6 +87,10 @@ export const BIG_WIN_MODAL: ModalSpec = {
 };
 
 export const BUY_MODAL = {
+	mobile: {
+		panel: { x: -570, y: 186, scale: 1 },
+		actions: { x: -391, y: 320.4, scale: 0.826 },
+	},
 	shine: piece('shine-green', 147, 78, 1626, 625),
 	plate: { ...piece('plate', 508, 1, 904, 721), rotation: 180 },
 	title: piece('buy-title', 798, 231, 325, 349),
