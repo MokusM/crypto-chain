@@ -9,7 +9,9 @@
 		"build": "vue-tsc -b && vite build",
 		"preview": "vite preview --port 5189",
 		"format": "prettier --write .",
-		"simulate": "tsx scripts/simulate.ts"
+		"simulate": "tsx scripts/simulate.ts",
+		"figma:cache": "node scripts/figma-cache.mjs",
+		"figma:art": "node scripts/export-figma-art.mjs"
 	},
 	"engines": {
 		"node": ">=22"

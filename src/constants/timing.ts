@@ -39,3 +39,5 @@ export const CALM_SPIN: SpinTiming = {
 };
 
 export const WIN_COUNT_DURATION = 0.8;
+
+export const MODAL_TIMING = { appear: 0.3, close: 0.3, countUp: 1.6, hold: 3.5, freeSpinsHold: 2.5 };

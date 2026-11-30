@@ -1,43 +1,50 @@
-import { Container, Graphics, Text } from 'pixi.js';
+import { BlurFilter, Container, Text, type TextStyleOptions } from 'pixi.js';
 import gsap from 'gsap';
 import { DIGITAL_FONT, FREE_SPINS_COUNTER, LABEL_FONT } from '../constants/layout';
+import { createLayer } from './createLayer';
 
-const GLOW = { color: '#39ff6a', alpha: 0.9, blur: 8, distance: 0, angle: 0 };
+const LIT: TextStyleOptions = { fill: '#a6ffae', stroke: { color: '#0a4320', width: 2 } };
+const GLOW = { color: '#b5ffbc', alpha: 1, blur: 7 };
+
+class GlowText extends Container {
+	private readonly texts: Text[];
+
+	constructor(style: TextStyleOptions) {
+		super();
+		const glow = new Text({ text: '', anchor: 0.5, style: { ...style, fill: GLOW.color, stroke: undefined } });
+		glow.alpha = GLOW.alpha;
+		glow.filters = [new BlurFilter({ strength: GLOW.blur, quality: 4 })];
+		this.texts = [glow, new Text({ text: '', anchor: 0.5, style: { ...style, ...LIT } })];
+		this.addChild(...this.texts);
+	}
+
+	set text(value: string) {
+		for (const text of this.texts) text.text = value;
+	}
+}
 
 export class FreeSpinsCounter extends Container {
-	private readonly digits: Text;
+	private readonly cells: GlowText[];
+	private readonly digits = new Container({ label: 'digits' });
 
 	constructor() {
 		super({ label: 'free-spins-counter', alpha: 0, visible: false });
-		const { board, screen, label, digits } = FREE_SPINS_COUNTER;
+		const { plate, label, digits } = FREE_SPINS_COUNTER;
 
-		const plate = new Graphics()
-			.roundRect(board.x, board.y, board.width, board.height, 18)
-			.fill(0x0d4a1f)
-			.stroke({ color: 0x3fd46a, width: 3 })
-			.roundRect(screen.x, screen.y, screen.width, screen.height, 8)
-			.fill(0x031a0a)
-			.stroke({ color: 0x1f8a3f, width: 3 });
-
-		const caption = new Text({
-			text: 'FREE SPINS',
-			anchor: 0.5,
-			style: { fontFamily: LABEL_FONT, fontSize: label.fontSize, fill: '#c8ffd2', dropShadow: GLOW },
-		});
+		const caption = new GlowText({ fontFamily: LABEL_FONT, fontSize: label.fontSize });
+		caption.text = 'FREE SPINS';
 		caption.position.set(label.x, label.y);
 
-		const style = { fontFamily: DIGITAL_FONT, fontWeight: '700' as const, fontSize: digits.fontSize };
-		const ghost = new Text({ text: '888', anchor: { x: 1, y: 0.5 }, style: { ...style, fill: '#0f3d1c' } });
-		ghost.position.set(digits.x, digits.y);
-
-		this.digits = new Text({
-			text: '0',
-			anchor: { x: 1, y: 0.5 },
-			style: { ...style, fill: '#9dffb0', dropShadow: GLOW },
+		this.cells = Array.from({ length: digits.cells }, (_, index) => {
+			const cell = new GlowText({ fontFamily: DIGITAL_FONT, fontWeight: '700', fontSize: digits.fontSize });
+			cell.position.set(digits.right - (digits.cells - 1 - index) * digits.pitch, digits.y);
+			return cell;
 		});
-		this.digits.position.set(digits.x, digits.y);
+		this.digits.addChild(...this.cells);
+		this.digits.pivot.set(digits.right - ((digits.cells - 1) * digits.pitch) / 2, digits.y);
+		this.digits.position.copyFrom(this.digits.pivot);
 
-		this.addChild(plate, caption, ghost, this.digits);
+		this.addChild(createLayer(plate), caption, this.digits);
 	}
 
 	fit(left: number, right: number) {
@@ -51,11 +58,14 @@ export class FreeSpinsCounter extends Container {
 	}
 
 	set(value: number) {
-		this.digits.text = String(Math.max(value, 0));
+		const text = String(Math.max(value, 0)).padStart(this.cells.length, ' ').slice(-this.cells.length);
+		this.cells.forEach((cell, index) => {
+			cell.text = text[index].trim();
+		});
 	}
 
 	pulse() {
-		gsap.fromTo(this.digits.scale, { x: 1.25, y: 1.25 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(3)' });
+		gsap.fromTo(this.digits.scale, { x: 1.15, y: 1.15 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(3)' });
 	}
 
 	show(visible: boolean) {

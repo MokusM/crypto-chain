@@ -23,6 +23,13 @@ export const LAYERS: Layer[] = [
 	{ key: 'logo', src: 'images/logo.webp', x: 790.86, y: -15.06, width: 313.99, height: 175.64 },
 ];
 
+export const BONUS_LAYERS: Layer[] = [
+	{ key: 'bonus-background', src: 'images/bonus/background.webp', x: 0, y: 0, width: 1932, height: 945.88 },
+	{ key: 'bonus-screen', src: 'images/bonus/screen.webp', x: 457, y: 100, width: 1031, height: 658 },
+	{ key: 'bonus-frame', src: 'images/bonus/frame.webp', x: 344, y: -11, width: 1258, height: 880 },
+	{ key: 'logo', src: 'images/logo.webp', x: 811.04, y: -14.98, width: 322, height: 180.12 },
+];
+
 export const HUD = { y: 780, height: 160 };
 
 export const WIN_COUNTER = { x: 476, y: 96, font: 'Fredoka Variable', fontSize: 48 };
@@ -32,19 +39,22 @@ export const DIGITAL_FONT = 'DSEG7 Classic';
 export const LABEL_FONT = 'DSEG14 Classic';
 
 export const FREE_SPINS_COUNTER = {
-	board: { x: 146, y: 606, width: 212, height: 163 },
-	screen: { x: 170, y: 648, width: 167, height: 78 },
-	label: { x: 257, y: 629, fontSize: 15 },
-	digits: { x: 326, y: 687, fontSize: 50 },
+	plate: {
+		key: 'bonus-counter',
+		src: 'images/bonus/counter.webp',
+		x: 76.47,
+		y: 558.58,
+		width: 389.42,
+		height: 274.71,
+	},
+	board: { x: 144, y: 604, width: 228, height: 165 },
+	label: { x: 257.5, y: 629, fontSize: 17.5 },
+	digits: { right: 315.5, pitch: 37.9, y: 696, cells: 4, fontSize: 52 },
 };
 
 export const BUY_BUTTON_SLOT = 'buy-free-spins';
 
 export const BUY_BUTTON_SLOTS = ['buy-free-spins', 'light-buy-free-spins'];
-
-export const BONUS_TINT = 0x6dff8e;
-
-export const BONUS_GAIN = 1.35;
 
 export const EDGE_MARGIN = 24;
 

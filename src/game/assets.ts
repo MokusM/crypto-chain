@@ -1,6 +1,7 @@
 import { Assets } from 'pixi.js';
 import '@esotericsoftware/spine-pixi-v8';
-import { LAYERS, ROOM } from '../constants/layout';
+import { BONUS_LAYERS, FREE_SPINS_COUNTER, LAYERS, ROOM } from '../constants/layout';
+import { MODAL_LAYERS } from '../constants/modals';
 import { ROOM_SPINE, SYMBOLS, type SpineSource } from '../constants/symbols';
 
 const url = (path: string) => `${import.meta.env.BASE_URL}${path}`;
@@ -18,7 +19,8 @@ function addSpine(name: string, source: SpineSource, keys: string[]) {
 export async function loadAssets() {
 	const keys: string[] = [];
 
-	for (const layer of [ROOM, ...LAYERS]) {
+	for (const layer of [ROOM, ...LAYERS, ...BONUS_LAYERS, FREE_SPINS_COUNTER.plate, ...MODAL_LAYERS]) {
+		if (keys.includes(layer.key)) continue;
 		Assets.add({ alias: layer.key, src: url(layer.src) });
 		keys.push(layer.key);
 	}

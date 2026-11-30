@@ -1,4 +1,4 @@
-import { BUY_FREE_SPINS } from '../src/constants/paytable';
+import { BIG_WIN, BUY_FREE_SPINS } from '../src/constants/paytable';
 import { playFreeSpins } from '../src/slot/freeSpins';
 import { createRandom } from '../src/slot/random';
 import { spin } from '../src/slot/spin';
@@ -17,6 +17,7 @@ let hits = 0;
 let triggers = 0;
 let bonusSpins = 0;
 let maxWin = 0;
+let bigWins = 0;
 
 for (let i = 0; i < spins; i++) {
 	const result = spin(random, bet);
@@ -25,6 +26,7 @@ for (let i = 0; i < spins; i++) {
 	scatterWon += result.scatterWin;
 	lineWon += result.total - result.scatterWin;
 	let win = result.total;
+	if (result.total >= BIG_WIN * bet) bigWins++;
 	if (result.freeSpins > 0) {
 		const bonus = playFreeSpins(random, bet, result.freeSpins);
 		triggers++;
@@ -56,6 +58,7 @@ console.log(`hit rate         1 in ${(spins / hits).toFixed(2)}`);
 console.log(`free spins       1 in ${(spins / Math.max(triggers, 1)).toFixed(0)}`);
 console.log(`  average win    ${(bonusWon / Math.max(triggers, 1) / bet).toFixed(1)}× bet`);
 console.log(`  average spins  ${(bonusSpins / Math.max(triggers, 1)).toFixed(1)}`);
+console.log(`big win          1 in ${(spins / Math.max(bigWins, 1)).toFixed(0)} (${BIG_WIN}× bet or more)`);
 console.log(`max win          ${maxWin.toFixed(1)}× bet`);
 console.log(`buy (${BUY_FREE_SPINS.price}× bet)`);
 console.log(`  average win    ${(buyWon / buys / bet).toFixed(1)}× bet`);

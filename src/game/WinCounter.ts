@@ -2,8 +2,7 @@ import { FillGradient, Text } from 'pixi.js';
 import gsap from 'gsap';
 import { WIN_COUNTER } from '../constants/layout';
 import { WIN_COUNT_DURATION } from '../constants/timing';
-
-const format = (value: number) => Math.round(value).toLocaleString('en-US').replaceAll(',', ' ');
+import { spaced } from './format';
 
 export class WinCounter extends Text {
 	private readonly state = { value: 0 };
@@ -36,7 +35,7 @@ export class WinCounter extends Text {
 
 	show(amount: number, from = 0) {
 		this.state.value = from;
-		this.text = format(from);
+		this.text = spaced(from);
 		gsap.killTweensOf(this.state);
 		gsap.to(this, { alpha: 1, duration: 0.15, overwrite: true });
 		return gsap.to(this.state, {
@@ -44,7 +43,7 @@ export class WinCounter extends Text {
 			duration: WIN_COUNT_DURATION,
 			ease: 'power1.out',
 			onUpdate: () => {
-				this.text = format(this.state.value);
+				this.text = spaced(this.state.value);
 			},
 		});
 	}

@@ -1,5 +1,5 @@
 <template>
-	<div class="hud" :style="style">
+	<div class="hud" :class="{ 'hud--dimmed': dimmed }" :style="style">
 		<div class="hud__menu">
 			<button class="hud__small" type="button" aria-label="Home">
 				<HudIcon name="home" />
@@ -88,6 +88,7 @@ const props = defineProps<{
 	canSpin: boolean;
 	turbo: boolean;
 	freeSpinsLeft: number | null;
+	dimmed: boolean;
 }>();
 
 const emit = defineEmits<{ spin: []; 'bet-down': []; 'bet-up': []; 'toggle-turbo': [] }>();
@@ -119,6 +120,12 @@ $grey: #d9d9d9;
 	color: $orange;
 	text-transform: uppercase;
 	user-select: none;
+	transition: filter 0.3s;
+
+	&--dimmed {
+		filter: brightness(0.2);
+		pointer-events: none;
+	}
 
 	:where(button) {
 		display: grid;

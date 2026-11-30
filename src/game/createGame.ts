@@ -1,19 +1,20 @@
 import { Application, Container } from 'pixi.js';
-import { CURRENCY } from '../constants/hud';
 import { DESIGN, EDGE_MARGIN, HUD, LAYERS, SAFE_AREA, SIDE_COLUMN_RIGHT } from '../constants/layout';
-import { BUY_FREE_SPINS } from '../constants/paytable';
+import { BIG_WIN_MODAL, FREE_SPINS_MODAL, TOTAL_WIN_MODAL } from '../constants/modals';
+import { BIG_WIN, BUY_FREE_SPINS } from '../constants/paytable';
 import { START_GRID } from '../constants/symbols';
-import { CALM_SPIN, NORMAL_SPIN, TURBO_SPIN } from '../constants/timing';
+import { CALM_SPIN, MODAL_TIMING, NORMAL_SPIN, TURBO_SPIN } from '../constants/timing';
 import type { SpinOutcome } from '../slot/evaluate';
 import { freeSpin } from '../slot/freeSpins';
 import { createRandom } from '../slot/random';
 import { spin as spinSlot } from '../slot/spin';
 import { loadAssets } from './assets';
-import { Banner } from './Banner';
 import { BonusLook } from './BonusLook';
 import { createLayer } from './createLayer';
+import { money } from './format';
 import { loadFonts } from './fonts';
 import { FreeSpinsCounter } from './FreeSpinsCounter';
+import { Modal, type ModalContent } from './Modal';
 import { Reels } from './Reels';
 import { Room } from './Room';
 import { WinCounter } from './WinCounter';
@@ -24,6 +25,8 @@ declare global {
 
 export interface StageLayout {
 	scale: number;
+	originX: number;
+	originY: number;
 	hudTop: number;
 	hudWidth: number;
 }
@@ -37,14 +40,13 @@ export interface GameEvents {
 	onLayout: (layout: StageLayout) => void;
 	onBuy: () => void;
 	onFreeSpins: (left: number | null) => void;
+	onModal: (open: boolean) => void;
 }
 
 const readSeed = () => {
 	const fromUrl = Number(new URLSearchParams(location.search).get('seed'));
 	return Number.isFinite(fromUrl) && fromUrl > 0 ? fromUrl : crypto.getRandomValues(new Uint32Array(1))[0];
 };
-
-const money = (value: number) => `${Math.round(value).toLocaleString('en-US')} ${CURRENCY}`;
 
 const winningCells = (result: SpinOutcome) => [
 	...result.lines.flatMap((win) => win.cells),
@@ -73,9 +75,21 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	const reels = new Reels(START_GRID);
 	const counter = new WinCounter();
 	const freeSpinsCounter = new FreeSpinsCounter();
-	const banner = new Banner();
+	const freeSpinsModal = new Modal(FREE_SPINS_MODAL);
+	const totalWinModal = new Modal(TOTAL_WIN_MODAL);
+	const bigWinModal = new Modal(BIG_WIN_MODAL);
 	const world = new Container({ label: 'world' });
-	world.addChild(backdrop, reels, counter, freeSpinsCounter, look.overlay, banner);
+	world.addChild(
+		backdrop,
+		look.scene,
+		reels,
+		counter,
+		freeSpinsCounter,
+		look.overlay,
+		freeSpinsModal,
+		totalWinModal,
+		bigWinModal,
+	);
 	app.stage.addChild(world);
 
 	room.buyButton.on('pointertap', () => events.onBuy());
@@ -89,7 +103,13 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		const visibleLeft = Math.max(0, -world.x / scale) + EDGE_MARGIN;
 		room.fitBuyButton(visibleLeft, SIDE_COLUMN_RIGHT);
 		freeSpinsCounter.fit(visibleLeft, SIDE_COLUMN_RIGHT);
-		events.onLayout({ scale, hudTop: world.y + HUD.y * scale, hudWidth: width / scale });
+		events.onLayout({
+			scale,
+			originX: world.x,
+			originY: world.y,
+			hudTop: world.y + HUD.y * scale,
+			hudWidth: width / scale,
+		});
 	};
 
 	fit();
@@ -100,16 +120,24 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const timingFor = (turbo: boolean) => (calm.matches ? CALM_SPIN : turbo ? TURBO_SPIN : NORMAL_SPIN);
 
-	const present = async (result: SpinOutcome, shown: number) => {
+	const open = async (modal: Modal, content: ModalContent) => {
+		events.onModal(true);
+		await modal.show(content);
+		events.onModal(false);
+	};
+
+	const present = async (result: SpinOutcome, shown: number, bet: number) => {
 		const cells = winningCells(result);
 		if (result.total > 0 || cells.length > 0) {
 			await Promise.all([counter.show(shown, shown - result.total), reels.showWins(cells)]);
 		}
+		if (result.total >= BIG_WIN * bet)
+			await open(bigWinModal, { value: result.total, format: money, countUp: true });
 		reels.dimAll(false);
 	};
 
 	const playFreeSpins = async (awarded: number, { bet, turbo }: SpinOptions) => {
-		await banner.show({ title: 'FREE SPINS', value: awarded, format: String, hold: 2.5 });
+		await open(freeSpinsModal, { value: awarded, format: String, hold: MODAL_TIMING.freeSpinsHold });
 		room.showBuyButton(false);
 		counter.hide();
 		freeSpinsCounter.set(awarded);
@@ -124,7 +152,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 			const result = freeSpin(random, bet);
 			await reels.spin(result.columns, timingFor(turbo));
 			total += result.total;
-			await present(result, total);
+			await present(result, total, bet);
 			if (result.freeSpins > 0) {
 				left += result.freeSpins;
 				freeSpinsCounter.set(left);
@@ -133,7 +161,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 			}
 		}
 
-		await banner.show({ title: 'TOTAL WIN', value: total, format: money, countUp: total > 0 });
+		await open(totalWinModal, { value: total, format: money, countUp: total > 0 });
 		events.onFreeSpins(null);
 		counter.hide();
 		await Promise.all([look.set(false), freeSpinsCounter.show(false)]);
@@ -145,7 +173,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		const result = spinSlot(random, options.bet);
 		counter.hide();
 		await reels.spin(result.columns, timingFor(options.turbo));
-		await present(result, result.total);
+		await present(result, result.total, options.bet);
 		const bonus = result.freeSpins > 0 ? await playFreeSpins(result.freeSpins, options) : 0;
 		return { win: result.total, bonus };
 	};

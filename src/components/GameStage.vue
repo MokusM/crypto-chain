@@ -6,7 +6,12 @@
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
 import { createGame, type SpinOptions, type StageLayout } from '../game/createGame';
 
-const emit = defineEmits<{ layout: [layout: StageLayout]; buy: []; 'free-spins': [left: number | null] }>();
+const emit = defineEmits<{
+	layout: [layout: StageLayout];
+	buy: [];
+	'free-spins': [left: number | null];
+	modal: [open: boolean];
+}>();
 
 const host = useTemplateRef<HTMLDivElement>('host');
 let game: Awaited<ReturnType<typeof createGame>> | undefined;
@@ -18,6 +23,7 @@ onMounted(async () => {
 		onLayout: (layout) => emit('layout', layout),
 		onBuy: () => emit('buy'),
 		onFreeSpins: (left) => emit('free-spins', left),
+		onModal: (open) => emit('modal', open),
 	});
 	if (unmounted) created.destroy();
 	else game = created;

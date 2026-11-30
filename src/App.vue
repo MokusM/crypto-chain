@@ -1,5 +1,11 @@
 <template>
-	<GameStage ref="stage" @layout="layout = $event" @buy="openBuy" @free-spins="freeSpinsLeft = $event" />
+	<GameStage
+		ref="stage"
+		@layout="layout = $event"
+		@buy="openBuy"
+		@free-spins="freeSpinsLeft = $event"
+		@modal="modal = $event"
+	/>
 	<GameHud
 		v-if="layout"
 		:layout="layout"
@@ -11,6 +17,7 @@
 		:spinning="spinning"
 		:turbo="turbo"
 		:free-spins-left="freeSpinsLeft"
+		:dimmed="modal"
 		@bet-down="changeBet(-1)"
 		@bet-up="changeBet(1)"
 		@spin="spin"
@@ -21,7 +28,7 @@
 		:spins="BUY_FREE_SPINS.spins"
 		:price="buyPrice"
 		:balance="balance"
-		:scale="Math.min(layout.scale * 1.4, 1)"
+		:layout="layout"
 		@cancel="buying = false"
 		@confirm="buy"
 	/>
@@ -47,6 +54,7 @@ const spinning = ref(false);
 const turbo = ref(false);
 const buying = ref(false);
 const freeSpinsLeft = ref<number | null>(null);
+const modal = ref(false);
 
 function changeBet(step: number) {
 	if (spinning.value) return;
