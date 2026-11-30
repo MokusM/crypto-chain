@@ -10,6 +10,7 @@ import { freeSpin } from '../slot/freeSpins';
 import { createRandom } from '../slot/random';
 import { spin as spinSlot } from '../slot/spin';
 import { loadAssets, loadScene } from './assets';
+import { sound } from '../audio/Sound';
 import { BonusLook } from './BonusLook';
 import { money } from './format';
 import { loadFonts } from './fonts';
@@ -85,7 +86,12 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	world.addChild(scenery, reels, counter, freeSpinsCounter, look.overlay, ...modals);
 	app.stage.addChild(world);
 
-	buyButton.on('pointertap', () => events.onBuy());
+	buyButton.on('pointertap', () => {
+		sound.click();
+		events.onBuy();
+	});
+	reels.on('reel-stop', (column: number) => sound.reelStop(column));
+	reels.on('scatter', () => sound.scatter());
 
 	const scenes: Partial<Record<SceneMode, BuiltScene>> = {};
 	let spec: SceneSpec | undefined;
@@ -177,15 +183,19 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 
 	const present = async (result: SpinOutcome, shown: number, bet: number) => {
 		const cells = winningCells(result);
+		if (result.total > 0) sound.win(result.total / bet);
 		if (result.total > 0 || cells.length > 0) {
 			await Promise.all([counter.show(shown, shown - result.total), reels.showWins(cells)]);
 		}
-		if (result.total >= BIG_WIN * bet)
+		if (result.total >= BIG_WIN * bet) {
+			sound.bigWin();
 			await open(bigWinModal, { value: result.total, format: money, countUp: true });
+		}
 		reels.dimAll(false);
 	};
 
 	const playFreeSpins = async (awarded: number, { bet, turbo }: SpinOptions) => {
+		sound.freeSpins();
 		await open(freeSpinsModal, { value: awarded, format: String, hold: MODAL_TIMING.freeSpinsHold });
 		buyButton.show(false);
 		counter.hide();
@@ -199,6 +209,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 			freeSpinsCounter.set(left);
 			events.onFreeSpins(left);
 			const result = freeSpin(random, bet);
+			sound.spinStart();
 			await reels.spin(result.columns, timingFor(turbo));
 			total += result.total;
 			await present(result, total, bet);
@@ -210,6 +221,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 			}
 		}
 
+		if (total > 0) sound.bigWin();
 		await open(totalWinModal, { value: total, format: money, countUp: total > 0 });
 		events.onFreeSpins(null);
 		counter.hide();
@@ -221,6 +233,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	const spin = async (options: SpinOptions) => {
 		const result = spinSlot(random, options.bet);
 		counter.hide();
+		sound.spinStart();
 		await reels.spin(result.columns, timingFor(options.turbo));
 		await present(result, result.total, options.bet);
 		const bonus = result.freeSpins > 0 ? await playFreeSpins(result.freeSpins, options) : 0;

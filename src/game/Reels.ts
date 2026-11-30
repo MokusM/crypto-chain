@@ -101,6 +101,7 @@ export class Reels extends Container {
 						view.visible = true;
 						view.playLanding();
 					});
+					if (result.includes('scatter')) this.emit('scatter', column);
 					resolve();
 				},
 			})
@@ -113,6 +114,7 @@ export class Reels extends Container {
 				.to(strip, { y: distance + timing.bounce * REELS.cellHeight, duration, ease: 'power1.in' }, '<')
 				.call(() => {
 					strip.filters = [];
+					this.emit('reel-stop', column);
 				})
 				.to(strip, { y: distance, duration: timing.land, ease: 'power2.out' });
 		});

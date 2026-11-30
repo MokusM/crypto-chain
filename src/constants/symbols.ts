@@ -25,3 +25,15 @@ export const START_GRID: SymbolId[][] = [
 	['solana', 'litecoin', 'bull', 'wild', 'bitcoin'],
 	['shib', 'ethereum', 'litecoin', 'bear', 'solana'],
 ];
+
+export const SYMBOL_NAMES: Record<SymbolId, string> = {
+	wild: 'Wild',
+	scatter: 'Scatter',
+	bull: 'Bull',
+	bear: 'Bear',
+	shib: 'Shiba Inu',
+	bitcoin: 'Bitcoin',
+	ethereum: 'Ethereum',
+	solana: 'Solana',
+	litecoin: 'Litecoin',
+};

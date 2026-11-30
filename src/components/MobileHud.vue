@@ -2,19 +2,24 @@
 	<div class="mobile-hud" :class="{ 'mobile-hud--dimmed': dimmed }" :style="style">
 		<div class="mobile-hud__center">
 			<div v-if="panel === 'menu'" id="mobile-hud-menu" class="mobile-hud__popover mobile-hud__popover--menu">
-				<button class="mobile-hud__small" type="button" aria-label="Home">
+				<button
+					class="mobile-hud__small"
+					type="button"
+					aria-label="Restart the game"
+					:disabled="spinning"
+					@click="choose('home')"
+				>
 					<HudIcon name="home" />
 				</button>
 				<button
 					class="mobile-hud__small"
 					type="button"
 					:aria-label="muted ? 'Sound on' : 'Sound off'"
-					:aria-pressed="muted"
-					@click="muted = !muted"
+					@click="emit('toggle-sound')"
 				>
 					<HudIcon :name="muted ? 'mute' : 'sound'" />
 				</button>
-				<button class="mobile-hud__small" type="button" aria-label="Paytable">
+				<button class="mobile-hud__small" type="button" aria-label="Paytable" @click="choose('info')">
 					<HudIcon name="info" />
 				</button>
 			</div>
@@ -81,8 +86,19 @@
 			>
 				<HudIcon name="turbo" />
 			</button>
-			<button class="mobile-hud__round mobile-hud__round--auto" type="button" aria-label="Autoplay">
-				<HudIcon name="auto" />
+			<AutoplayMenu v-if="panel === 'auto'" id="mobile-hud-autoplay" class="mobile-hud__autoplay" @pick="pick" />
+			<button
+				class="mobile-hud__round mobile-hud__round--auto"
+				:class="{ 'mobile-hud__round--running': autoplayLeft > 0 }"
+				type="button"
+				:aria-label="autoplayLeft > 0 ? `Stop autoplay, ${autoplayLeft} spins left` : 'Autoplay'"
+				aria-controls="mobile-hud-autoplay"
+				:aria-expanded="panel === 'auto'"
+				:disabled="autoplayLeft === 0 && (spinning || !canSpin)"
+				@click="toggleAutoplay"
+			>
+				<span v-if="autoplayLeft > 0" class="mobile-hud__count">{{ autoplayLeft }}</span>
+				<HudIcon v-else name="auto" />
 			</button>
 
 			<p class="mobile-hud__text mobile-hud__text--bet">
@@ -103,6 +119,7 @@
 import { computed, ref, watch } from 'vue';
 import type { StageLayout } from '../game/createGame';
 import { CURRENCY } from '../constants/hud';
+import AutoplayMenu from './AutoplayMenu.vue';
 import HudIcon from './HudIcon.vue';
 
 const props = defineProps<{
@@ -114,20 +131,49 @@ const props = defineProps<{
 	spinning: boolean;
 	canSpin: boolean;
 	turbo: boolean;
+	muted: boolean;
+	autoplayLeft: number;
 	freeSpinsLeft: number | null;
 	dimmed: boolean;
 }>();
 
-const emit = defineEmits<{ spin: []; 'bet-down': []; 'bet-up': []; 'toggle-turbo': [] }>();
+const emit = defineEmits<{
+	spin: [];
+	'bet-down': [];
+	'bet-up': [];
+	'toggle-turbo': [];
+	'toggle-sound': [];
+	home: [];
+	info: [];
+	autoplay: [count: number];
+	'stop-autoplay': [];
+}>();
 
-const muted = ref(true);
-const panel = ref<'menu' | 'bet' | null>(null);
+type Panel = 'menu' | 'bet' | 'auto';
+
+const panel = ref<Panel | null>(null);
 
 const numbers = new Intl.NumberFormat('en-US');
 const format = (value: number) => `${numbers.format(value)} ${CURRENCY}`;
 
-const toggle = (name: 'menu' | 'bet') => {
+const toggle = (name: Panel) => {
 	panel.value = panel.value === name ? null : name;
+};
+
+const choose = (action: 'home' | 'info') => {
+	panel.value = null;
+	if (action === 'home') emit('home');
+	else emit('info');
+};
+
+const toggleAutoplay = () => {
+	if (props.autoplayLeft > 0) emit('stop-autoplay');
+	else toggle('auto');
+};
+
+const pick = (count: number) => {
+	panel.value = null;
+	emit('autoplay', count);
 };
 
 const spin = () => {
@@ -173,7 +219,6 @@ $grey: #d9d9d9;
 	}
 
 	:where(button) {
-		position: absolute;
 		display: grid;
 		place-items: center;
 		padding: 0;
@@ -205,6 +250,11 @@ $grey: #d9d9d9;
 		top: 0;
 		left: 50%;
 		height: 100%;
+	}
+
+	&__round,
+	&__spin {
+		position: absolute;
 	}
 
 	&__round {
@@ -240,6 +290,27 @@ $grey: #d9d9d9;
 		&--auto {
 			left: 267.5px;
 		}
+
+		&--running {
+			color: $orange;
+			box-shadow: inset 0 0 0 1.5px $orange;
+		}
+	}
+
+	&__count {
+		font-size: 30px;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	&__autoplay {
+		--autoplay-size: 64px;
+		--autoplay-font: 24px;
+		--autoplay-gap: 12px;
+		--autoplay-padding: 12px;
+
+		bottom: calc(100% - 59px);
+		left: 263.5px;
 	}
 
 	&__spin {
@@ -274,10 +345,6 @@ $grey: #d9d9d9;
 		border-radius: 44px;
 		background: rgb(0 0 0 / 72%);
 		box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 18%);
-
-		:where(button) {
-			position: static;
-		}
 
 		&--menu {
 			bottom: calc(100% - 59px);

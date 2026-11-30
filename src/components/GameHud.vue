@@ -1,19 +1,24 @@
 <template>
 	<div class="hud" :class="{ 'hud--dimmed': dimmed }" :style="style">
 		<div class="hud__menu">
-			<button class="hud__small" type="button" aria-label="Home">
+			<button
+				class="hud__small"
+				type="button"
+				aria-label="Restart the game"
+				:disabled="spinning"
+				@click="emit('home')"
+			>
 				<HudIcon name="home" />
 			</button>
 			<button
 				class="hud__small"
 				type="button"
 				:aria-label="muted ? 'Sound on' : 'Sound off'"
-				:aria-pressed="muted"
-				@click="muted = !muted"
+				@click="emit('toggle-sound')"
 			>
 				<HudIcon :name="muted ? 'mute' : 'sound'" />
 			</button>
-			<button class="hud__small" type="button" aria-label="Paytable">
+			<button class="hud__small" type="button" aria-label="Paytable" @click="emit('info')">
 				<HudIcon name="info" />
 			</button>
 		</div>
@@ -57,8 +62,19 @@
 			>
 				<HudIcon name="turbo" />
 			</button>
-			<button class="hud__round hud__round--auto" type="button" aria-label="Autoplay">
-				<HudIcon name="auto" />
+			<AutoplayMenu v-if="choosing" id="hud-autoplay" class="hud__autoplay" @pick="pick" />
+			<button
+				class="hud__round hud__round--auto"
+				:class="{ 'hud__round--running': autoplayLeft > 0 }"
+				type="button"
+				:aria-label="autoplayLeft > 0 ? `Stop autoplay, ${autoplayLeft} spins left` : 'Autoplay'"
+				aria-controls="hud-autoplay"
+				:aria-expanded="choosing"
+				:disabled="autoplayLeft === 0 && (spinning || !canSpin)"
+				@click="toggleAutoplay"
+			>
+				<span v-if="autoplayLeft > 0" class="hud__count">{{ autoplayLeft }}</span>
+				<HudIcon v-else name="auto" />
 			</button>
 		</div>
 
@@ -76,6 +92,7 @@
 import { computed, ref } from 'vue';
 import type { StageLayout } from '../game/createGame';
 import { CURRENCY } from '../constants/hud';
+import AutoplayMenu from './AutoplayMenu.vue';
 import HudIcon from './HudIcon.vue';
 
 const props = defineProps<{
@@ -87,13 +104,35 @@ const props = defineProps<{
 	spinning: boolean;
 	canSpin: boolean;
 	turbo: boolean;
+	muted: boolean;
+	autoplayLeft: number;
 	freeSpinsLeft: number | null;
 	dimmed: boolean;
 }>();
 
-const emit = defineEmits<{ spin: []; 'bet-down': []; 'bet-up': []; 'toggle-turbo': [] }>();
+const emit = defineEmits<{
+	spin: [];
+	'bet-down': [];
+	'bet-up': [];
+	'toggle-turbo': [];
+	'toggle-sound': [];
+	home: [];
+	info: [];
+	autoplay: [count: number];
+	'stop-autoplay': [];
+}>();
 
-const muted = ref(true);
+const choosing = ref(false);
+
+const toggleAutoplay = () => {
+	if (props.autoplayLeft > 0) emit('stop-autoplay');
+	else choosing.value = !choosing.value;
+};
+
+const pick = (count: number) => {
+	choosing.value = false;
+	emit('autoplay', count);
+};
 
 const numbers = new Intl.NumberFormat('en-US');
 const format = (value: number) => `${numbers.format(value)} ${CURRENCY}`;
@@ -279,6 +318,22 @@ $grey: #d9d9d9;
 		&--auto {
 			left: 300px;
 		}
+
+		&--running {
+			color: $orange;
+			box-shadow: inset 0 0 0 1.5px $orange;
+		}
+	}
+
+	&__count {
+		font-size: 20px;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	&__autoplay {
+		bottom: calc(100% - 40px);
+		left: 298px;
 	}
 
 	&__status {
