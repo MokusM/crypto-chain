@@ -189,6 +189,7 @@ watch(
 );
 
 const style = computed(() => ({
+	left: `${props.layout.hudLeft}px`,
 	top: `${props.layout.hudTop}px`,
 	width: `${props.layout.hudWidth}px`,
 	transform: `scale(${props.layout.scale})`,

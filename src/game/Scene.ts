@@ -30,12 +30,18 @@ const extendTop = (layer: Layer) => {
 export interface BuiltScene {
 	backdrop: Container;
 	bonus: Container;
+	front: Container;
+	bonusFront: Container;
 	buyIndex: number;
 }
 
 export function buildScene(spec: SceneSpec): BuiltScene {
 	const backdrop = new Container({ label: `${spec.mode}-backdrop`, visible: false });
 	const bonus = new Container({ label: `${spec.mode}-bonus`, visible: false });
+	const front = new Container({ label: `${spec.mode}-front`, visible: false });
+	const bonusFront = new Container({ label: `${spec.mode}-bonus-front`, visible: false });
+	front.addChild(...spec.front.map(createLayer));
+	bonusFront.addChild(...spec.bonusFront.map(createLayer));
 	let buyIndex = 0;
 
 	for (const item of spec.backdrop) {
@@ -53,5 +59,5 @@ export function buildScene(spec: SceneSpec): BuiltScene {
 		buyIndex += 2;
 	}
 
-	return { backdrop, bonus, buyIndex };
+	return { backdrop, bonus, front, bonusFront, buyIndex };
 }

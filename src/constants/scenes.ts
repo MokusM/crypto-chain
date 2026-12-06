@@ -1,9 +1,11 @@
 import {
 	BONUS_LAYERS,
+	BONUS_LOGO,
 	DESIGN,
 	FREE_SPINS_COUNTER,
 	HUD,
 	LAYERS,
+	LOGO,
 	REELS,
 	ROOM,
 	SAFE_AREA,
@@ -37,6 +39,8 @@ export interface SceneSpec {
 	extendTop: boolean;
 	backdrop: BackdropItem[];
 	bonus: Layer[];
+	front: Layer[];
+	bonusFront: Layer[];
 	buyButton: Box | null;
 	reels: { x: number; y: number; scale: number };
 	winCounter: { x: number; y: number; fontSize: number };
@@ -52,6 +56,8 @@ export const DESKTOP_SCENE: SceneSpec = {
 	extendTop: false,
 	backdrop: [ROOM, 'room-light', ...LAYERS, 'buy-button'],
 	bonus: BONUS_LAYERS,
+	front: [LOGO],
+	bonusFront: [BONUS_LOGO],
 	buyButton: null,
 	reels: { x: REELS.centerX, y: REELS.centerY, scale: 1 },
 	winCounter: { x: WIN_COUNTER.x, y: WIN_COUNTER.y, fontSize: WIN_COUNTER.fontSize },
@@ -77,7 +83,7 @@ const shared = (key: string, src: string, x: number, y: number, width: number, h
 	height,
 });
 
-const LOGO = shared('logo', 'images/logo.webp', 230, 180, 320, 179);
+const MOBILE_LOGO = shared('logo', 'images/logo.webp', 230, 180, 320, 179);
 
 export const MOBILE_SCENE: SceneSpec = {
 	mode: 'mobile',
@@ -94,14 +100,14 @@ export const MOBILE_SCENE: SceneSpec = {
 		shared('frame-screen', 'images/frame-screen.webp', -4.11, 293.15, 791.7, 525.52),
 		shared('frame', 'images/frame.webp', -64, 234, 910, 656.72),
 		'buy-button',
-		LOGO,
 	],
 	bonus: [
 		mobile('bonus-background', 0, 0, 780, 1416),
 		shared('bonus-screen', 'images/bonus/screen.webp', -1.4, 305.44, 781.04, 498.47),
 		shared('bonus-frame', 'images/bonus/frame.webp', -87, 221.35, 953, 666.65),
-		LOGO,
 	],
+	front: [MOBILE_LOGO],
+	bonusFront: [MOBILE_LOGO],
 	buyButton: { x: 150.84, y: 781, width: 204.74, height: 253.11 },
 	reels: { x: 392.6, y: 559.8, scale: 0.7563 },
 	winCounter: { x: 31, y: 301.6, fontSize: 40.8 },

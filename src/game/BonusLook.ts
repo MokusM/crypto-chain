@@ -17,8 +17,8 @@ export class BonusLook {
 
 	use(scene: BuiltScene) {
 		if (this.scene) {
-			this.scene.backdrop.visible = false;
-			this.scene.bonus.visible = false;
+			for (const layer of [this.scene.backdrop, this.scene.bonus, this.scene.front, this.scene.bonusFront])
+				layer.visible = false;
 		}
 		this.scene = scene;
 		this.apply();
@@ -39,6 +39,8 @@ export class BonusLook {
 	private apply() {
 		if (!this.scene) return;
 		this.scene.backdrop.visible = !this.bonus;
+		this.scene.front.visible = !this.bonus;
 		this.scene.bonus.visible = this.bonus;
+		this.scene.bonusFront.visible = this.bonus;
 	}
 }

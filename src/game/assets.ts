@@ -29,6 +29,8 @@ const layers = (list: Layer[]) => [...new Set(list.map((layer) => register(layer
 export const sceneLayers = (scene: SceneSpec) => [
 	...scene.backdrop.filter((item): item is Layer => typeof item !== 'string'),
 	...scene.bonus,
+	...scene.front,
+	...scene.bonusFront,
 	scene.counter.plate,
 ];
 

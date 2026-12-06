@@ -20,15 +20,31 @@ export const LAYERS: Layer[] = [
 	{ key: 'keyboard', src: 'images/keyboard.webp', x: 123.6, y: 588.4, width: 1648.4, height: 333.6 },
 	{ key: 'frame-screen', src: 'images/frame-screen.webp', x: 426, y: 71, width: 1044, height: 693 },
 	{ key: 'frame', src: 'images/frame.webp', x: 347, y: -7, width: 1200, height: 866 },
-	{ key: 'logo', src: 'images/logo.webp', x: 790.86, y: -15.06, width: 313.99, height: 175.64 },
 ];
+
+export const LOGO: Layer = {
+	key: 'logo',
+	src: 'images/logo.webp',
+	x: 790.86,
+	y: -15.06,
+	width: 313.99,
+	height: 175.64,
+};
 
 export const BONUS_LAYERS: Layer[] = [
 	{ key: 'bonus-background', src: 'images/bonus/background.webp', x: 0, y: 0, width: 1932, height: 945.88 },
 	{ key: 'bonus-screen', src: 'images/bonus/screen.webp', x: 457, y: 100, width: 1031, height: 658 },
 	{ key: 'bonus-frame', src: 'images/bonus/frame.webp', x: 344, y: -11, width: 1258, height: 880 },
-	{ key: 'logo', src: 'images/logo.webp', x: 811.04, y: -14.98, width: 322, height: 180.12 },
 ];
+
+export const BONUS_LOGO: Layer = {
+	key: 'logo',
+	src: 'images/logo.webp',
+	x: 811.04,
+	y: -14.98,
+	width: 322,
+	height: 180.12,
+};
 
 export const HUD = { y: 780, height: 160 };
 

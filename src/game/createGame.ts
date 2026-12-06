@@ -30,6 +30,7 @@ export interface StageLayout {
 	scale: number;
 	originX: number;
 	originY: number;
+	hudLeft: number;
 	hudTop: number;
 	hudWidth: number;
 	modal: { left: number; top: number; scale: number };
@@ -73,6 +74,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	await Promise.all([loadAssets(sceneFor(app.screen.width, app.screen.height)), loadFonts()]);
 
 	const scenery = new Container({ label: 'scenery' });
+	const foreground = new Container({ label: 'foreground' });
 	const buyButton = new BuyButton();
 	const look = new BonusLook();
 	const reels = new Reels(START_GRID);
@@ -83,7 +85,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	const bigWinModal = new Modal(BIG_WIN_MODAL);
 	const modals = [freeSpinsModal, totalWinModal, bigWinModal];
 	const world = new Container({ label: 'world' });
-	world.addChild(scenery, reels, counter, freeSpinsCounter, look.overlay, ...modals);
+	world.addChild(scenery, reels, foreground, counter, freeSpinsCounter, look.overlay, ...modals);
 	app.stage.addChild(world);
 
 	buyButton.on('pointertap', () => {
@@ -99,7 +101,10 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	const useScene = async (next: SceneSpec) => {
 		await loadScene(next);
 		const built = (scenes[next.mode] ??= buildScene(next));
-		if (!built.backdrop.parent) scenery.addChild(built.backdrop, built.bonus);
+		if (!built.backdrop.parent) {
+			scenery.addChild(built.backdrop, built.bonus);
+			foreground.addChild(built.front, built.bonusFront);
+		}
 		built.backdrop.addChildAt(buyButton, built.buyIndex);
 		look.use(built);
 		reels.position.set(next.reels.x, next.reels.y);
@@ -145,8 +150,9 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 			scale,
 			originX: x,
 			originY: y,
+			hudLeft: Math.max(0, x),
 			hudTop: y + current.hud.y * scale,
-			hudWidth: width / scale,
+			hudWidth: Math.min(width, design.width * scale) / scale,
 			modal: mobile
 				? {
 						left: width / 2 - (MOBILE_MODAL_FRAME.width / 2) * scale,
