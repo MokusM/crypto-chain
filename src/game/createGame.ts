@@ -9,7 +9,7 @@ import type { SpinOutcome } from '../slot/evaluate';
 import { freeSpinRounds } from '../slot/freeSpins';
 import { createRandom } from '../slot/random';
 import { spin as spinSlot } from '../slot/spin';
-import { loadAssets, loadModals, loadScene } from './assets';
+import { loadAssets, loadBonus, loadModals, loadScene } from './assets';
 import { sound } from '../audio/Sound';
 import { BonusLook } from './BonusLook';
 import { money } from './format';
@@ -18,7 +18,7 @@ import { FreeSpinsCounter } from './FreeSpinsCounter';
 import { Modal, type ModalContent } from './Modal';
 import { Reels } from './Reels';
 import { BuyButton } from './Room';
-import { buildScene, type BuiltScene } from './Scene';
+import { buildBonus, buildScene, type BuiltScene } from './Scene';
 import { WinCounter } from './WinCounter';
 
 declare global {
@@ -115,19 +115,43 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		);
 	};
 
+	const bonusArt: Partial<Record<SceneMode, Promise<void>>> = {};
+	const bonusReady = new Set<SceneMode>();
+	let inBonus = false;
+	let counterMode: SceneMode | null = null;
+
+	const prepareBonus = (scene: SceneSpec) =>
+		(bonusArt[scene.mode] ??= loadBonus(scene).then(
+			() => {
+				bonusReady.add(scene.mode);
+			},
+			(error) => {
+				delete bonusArt[scene.mode];
+				throw error;
+			},
+		));
+
+	const applyBonus = (scene: SceneSpec, built: BuiltScene) => {
+		if (!bonusReady.has(scene.mode)) return;
+		buildBonus(scene, built);
+		if (counterMode === scene.mode) return;
+		freeSpinsCounter.apply(scene.counter);
+		counterMode = scene.mode;
+	};
+
 	const useScene = async (next: SceneSpec) => {
-		await loadScene(next);
+		await Promise.all([loadScene(next), inBonus ? prepareBonus(next) : undefined]);
 		const built = (scenes[next.mode] ??= buildScene(next));
 		if (!built.backdrop.parent) {
 			scenery.addChild(built.backdrop, built.bonus);
 			foreground.addChild(built.front, built.bonusFront);
 		}
 		built.backdrop.addChildAt(buyButton, built.buyIndex);
+		applyBonus(next, built);
 		look.use(built);
 		reels.position.set(next.reels.x, next.reels.y);
 		reels.scale.set(next.reels.scale);
 		counter.place(next.winCounter);
-		freeSpinsCounter.apply(next.counter);
 		if (next.buyButton) buyButton.place(next.buyButton);
 		spec = next;
 	};
@@ -232,6 +256,24 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 
 	let modals: Promise<Modals | null> = tryModals();
 
+	const showBonusArt = async (): Promise<boolean> => {
+		const current = spec;
+		const built = current && scenes[current.mode];
+		if (!current || !built) return false;
+		try {
+			await prepareBonus(current);
+		} catch (error) {
+			console.error(error);
+			return false;
+		}
+		if (spec !== current) return showBonusArt();
+		applyBonus(current, built);
+		layout(current);
+		return true;
+	};
+
+	void modals.then(() => (spec ? prepareBonus(spec) : undefined)).catch((error) => console.error(error));
+
 	const seed = readSeed();
 	const random = createRandom(seed);
 	const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -262,12 +304,15 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	};
 
 	const playFreeSpins = async (awarded: number, { bet, turbo }: SpinOptions) => {
+		inBonus = true;
+		const art = showBonusArt();
 		sound.freeSpins();
 		await open('freeSpins', { value: awarded, format: String, hold: MODAL_TIMING.freeSpinsHold });
+		const withArt = await art;
 		buyButton.show(false);
 		counter.hide();
 		freeSpinsCounter.set(awarded);
-		await Promise.all([look.set(true), freeSpinsCounter.show(true)]);
+		if (withArt) await Promise.all([look.set(true), freeSpinsCounter.show(true)]);
 
 		let total = 0;
 		for (const step of freeSpinRounds(random, bet, awarded)) {
@@ -289,7 +334,8 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		await open('totalWin', { value: total, format: money, countUp: total > 0 });
 		events.onFreeSpins(null);
 		counter.hide();
-		await Promise.all([look.set(false), freeSpinsCounter.show(false)]);
+		if (withArt) await Promise.all([look.set(false), freeSpinsCounter.show(false)]);
+		inBonus = false;
 		buyButton.show(true);
 		return total;
 	};

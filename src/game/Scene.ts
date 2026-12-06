@@ -42,7 +42,6 @@ export function buildScene(spec: SceneSpec): BuiltScene {
 	const front = new Container({ label: `${spec.mode}-front`, visible: false });
 	const bonusFront = new Container({ label: `${spec.mode}-bonus-front`, visible: false });
 	front.addChild(...spec.front.map(createLayer));
-	bonusFront.addChild(...spec.bonusFront.map(createLayer));
 	let buyIndex = 0;
 
 	for (const item of spec.backdrop) {
@@ -51,17 +50,21 @@ export function buildScene(spec: SceneSpec): BuiltScene {
 		else backdrop.addChild(createLayer(item));
 	}
 
-	bonus.addChild(...spec.bonus.map(createLayer));
-
 	if (spec.extendTop) {
 		const room = at(
 			spec.backdrop.filter((item): item is Layer => typeof item !== 'string'),
 			0,
 		);
 		extendTop(room).forEach((child, index) => backdrop.addChildAt(child, index));
-		extendTop(at(spec.bonus, 0)).forEach((child, index) => bonus.addChildAt(child, index));
 		buyIndex += 2;
 	}
 
 	return { backdrop, bonus, front, bonusFront, buyIndex };
+}
+
+export function buildBonus(spec: SceneSpec, { bonus, bonusFront }: BuiltScene) {
+	if (bonus.children.length > 0) return;
+	bonus.addChild(...spec.bonus.map(createLayer));
+	bonusFront.addChild(...spec.bonusFront.map(createLayer));
+	if (spec.extendTop) extendTop(at(spec.bonus, 0)).forEach((child, index) => bonus.addChildAt(child, index));
 }

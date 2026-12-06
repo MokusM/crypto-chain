@@ -26,16 +26,19 @@ const spine = (name: string, source: SpineSource) => [
 
 const layers = (list: Layer[]) => [...new Set(list.map((layer) => register(layer.key, layer.src)))];
 
-export const sceneLayers = (scene: SceneSpec) => [
+const baseLayers = (scene: SceneSpec) => [
 	...scene.backdrop.filter((item): item is Layer => typeof item !== 'string'),
-	...scene.bonus,
 	...scene.front,
-	...scene.bonusFront,
-	scene.counter.plate,
 ];
 
+const bonusLayers = (scene: SceneSpec) => [...scene.bonus, ...scene.bonusFront, scene.counter.plate];
+
 export function loadScene(scene: SceneSpec) {
-	return Assets.load(layers(sceneLayers(scene)));
+	return Assets.load(layers(baseLayers(scene)));
+}
+
+export function loadBonus(scene: SceneSpec) {
+	return Assets.load(layers(bonusLayers(scene)));
 }
 
 export async function loadAssets(scene: SceneSpec) {
