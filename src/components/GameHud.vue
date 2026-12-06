@@ -289,6 +289,10 @@ $grey: #d9d9d9;
 
 			:deep(.icon) {
 				animation: spin 0.8s linear infinite;
+
+				@media (prefers-reduced-motion: reduce) {
+					animation: none;
+				}
 			}
 		}
 	}

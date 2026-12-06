@@ -4,6 +4,8 @@ import type { BuiltScene } from './Scene';
 
 const COVER = 20000;
 
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 export class BonusLook {
 	readonly overlay: Graphics;
 	private bonus = false;
@@ -25,6 +27,11 @@ export class BonusLook {
 	}
 
 	set(bonus: boolean) {
+		if (calm.matches) {
+			this.bonus = bonus;
+			this.apply();
+			return Promise.resolve();
+		}
 		return new Promise<void>((resolve) => {
 			gsap.timeline({ onComplete: resolve })
 				.to(this.overlay, { alpha: 0.75, duration: 0.25, ease: 'power2.in' })
