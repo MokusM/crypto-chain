@@ -10,6 +10,7 @@
 		"preview": "vite preview --port 5189",
 		"format": "prettier --write .",
 		"simulate": "tsx scripts/simulate.ts",
+		"rtp": "tsx scripts/rtp.ts",
 		"figma:cache": "node scripts/figma-cache.mjs",
 		"figma:art": "node scripts/export-figma-art.mjs"
 	},

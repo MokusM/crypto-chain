@@ -76,7 +76,7 @@
 				</li>
 			</ol>
 
-			<p class="paytable__note">Demo with play money: no real bets, no payouts. Return to player 98.2%.</p>
+			<p class="paytable__note">Demo with play money: no real bets, no payouts. Return to player {{ rtp }}.</p>
 		</section>
 	</div>
 </template>
@@ -85,7 +85,7 @@
 import { onMounted, useTemplateRef } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
 import { CURRENCY } from '../constants/hud';
-import { BUY_FREE_SPINS, FREE_SPINS_AWARD, LINE_PAYS, PAYLINES, SCATTER_PAYS } from '../constants/paytable';
+import { BUY_FREE_SPINS, FREE_SPINS_AWARD, LINE_PAYS, PAYLINES, RTP, SCATTER_PAYS } from '../constants/paytable';
 import { SYMBOL_IDS, SYMBOL_NAMES, SYMBOLS, type SymbolId } from '../constants/symbols';
 
 defineProps<{ bet: number }>();
@@ -104,6 +104,7 @@ const paying = SYMBOL_IDS.flatMap((id) => {
 });
 
 const freeSpinsText = Object.values(FREE_SPINS_AWARD).join(', ');
+const rtp = `${(RTP * 100).toFixed(2)}%`;
 
 onKeyStroke('Escape', () => emit('close'));
 onMounted(() => panel.value?.focus());

@@ -51,3 +51,5 @@ export const REEL_WEIGHTS: Record<SymbolId, number>[] = [
 export const STRIP_SEED = 20261129;
 
 export const BIG_WIN = 10;
+
+export const RTP = 0.98105483;
