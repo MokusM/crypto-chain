@@ -77,6 +77,7 @@ export class Modal extends Container {
 	private readonly main: Text;
 	private readonly moving: Moving[] = [];
 	private loops: gsap.core.Animation[] = [];
+	private closeNow: (() => void) | null = null;
 
 	constructor(readonly spec: ModalSpec) {
 		super({ label: spec.label, visible: false, alpha: 0 });
@@ -204,6 +205,10 @@ export class Modal extends Container {
 		this.value.scale.set(Math.min(1, this.spec.value.maxWidth / this.main.width));
 	}
 
+	close() {
+		this.closeNow?.();
+	}
+
 	show({ value, format, countUp = false, hold = MODAL_TIMING.hold }: ModalContent) {
 		const counter = { value: countUp ? 0 : value };
 		this.write(format(counter.value));
@@ -218,6 +223,7 @@ export class Modal extends Container {
 				if (closed) return;
 				closed = true;
 				this.off('pointertap', close);
+				this.closeNow = null;
 				timeline.kill();
 				this.write(format(value));
 				gsap.to(this, {
@@ -247,6 +253,7 @@ export class Modal extends Container {
 				})
 				.call(close, [], `+=${hold}`);
 
+			this.closeNow = close;
 			this.once('pointertap', close);
 		});
 	}

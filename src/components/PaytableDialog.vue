@@ -87,6 +87,7 @@ import { onKeyStroke } from '@vueuse/core';
 import { CURRENCY } from '../constants/hud';
 import { BUY_FREE_SPINS, FREE_SPINS_AWARD, LINE_PAYS, PAYLINES, RTP, SCATTER_PAYS } from '../constants/paytable';
 import { SYMBOL_IDS, SYMBOL_NAMES, SYMBOLS, type SymbolId } from '../constants/symbols';
+import { useFocusTrap } from '../composables/useFocusTrap';
 
 defineProps<{ bet: number }>();
 const emit = defineEmits<{ close: [] }>();
@@ -106,6 +107,7 @@ const paying = SYMBOL_IDS.flatMap((id) => {
 const freeSpinsText = Object.values(FREE_SPINS_AWARD).join(', ');
 const rtp = `${(RTP * 100).toFixed(2)}%`;
 
+useFocusTrap(panel);
 onKeyStroke('Escape', () => emit('close'));
 onMounted(() => panel.value?.focus());
 </script>

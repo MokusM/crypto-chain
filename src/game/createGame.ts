@@ -289,11 +289,23 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 
 	const open = async (name: keyof Modals, content: ModalContent) => {
 		events.onModal(true);
+		let closeByKey: ((event: KeyboardEvent) => void) | null = null;
 		try {
 			const ready = await modals;
-			if (ready) await ready[name].show(content);
-			else modals = tryModals();
+			if (!ready) {
+				modals = tryModals();
+				return;
+			}
+			const modal = ready[name];
+			closeByKey = (event) => {
+				if (event.repeat || !['Escape', 'Enter', ' '].includes(event.key)) return;
+				event.preventDefault();
+				modal.close();
+			};
+			window.addEventListener('keydown', closeByKey);
+			await modal.show(content);
 		} finally {
+			if (closeByKey) window.removeEventListener('keydown', closeByKey);
 			events.onModal(false);
 		}
 	};

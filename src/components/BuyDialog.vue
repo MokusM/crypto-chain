@@ -1,6 +1,14 @@
 <template>
 	<div class="buy" @click.self="emit('cancel')">
-		<section class="buy__scene" role="dialog" aria-modal="true" aria-labelledby="buy-title" :style="scene">
+		<section
+			ref="dialog"
+			class="buy__scene"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="buy-title"
+			tabindex="-1"
+			:style="scene"
+		>
 			<div class="buy__content" :style="content">
 				<div class="buy__group" :style="group('panel')">
 					<img class="buy__piece" :src="src(BUY_MODAL.shine)" :style="box(BUY_MODAL.shine)" alt="" />
@@ -60,6 +68,7 @@ import { computed, onMounted, useTemplateRef } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
 import { BUY_MODAL, DESKTOP_MODAL_FRAME, MOBILE_MODAL_FRAME } from '../constants/modals';
 import type { StageLayout } from '../game/createGame';
+import { useFocusTrap } from '../composables/useFocusTrap';
 import { money } from '../game/format';
 
 interface Box {
@@ -73,6 +82,7 @@ interface Box {
 const props = defineProps<{ spins: number; price: number; balance: number; layout: StageLayout }>();
 const emit = defineEmits<{ confirm: []; cancel: [] }>();
 
+const dialog = useTemplateRef<HTMLElement>('dialog');
 const confirm = useTemplateRef<HTMLButtonElement>('confirm');
 const cancel = useTemplateRef<HTMLButtonElement>('cancel');
 const affordable = computed(() => props.balance >= props.price);
@@ -106,6 +116,7 @@ const box = ({ x, y, width, height, rotation }: Box) => ({
 });
 const at = ({ x, y }: { x: number; y: number }) => ({ left: `${x}px`, top: `${y}px` });
 
+useFocusTrap(dialog);
 onKeyStroke('Escape', () => emit('cancel'));
 onMounted(() => (affordable.value ? confirm : cancel).value?.focus());
 </script>

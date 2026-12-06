@@ -1,11 +1,13 @@
 <template>
 	<div class="restart" @click.self="emit('cancel')">
 		<section
+			ref="dialog"
 			class="restart__panel"
 			role="alertdialog"
 			aria-modal="true"
 			aria-labelledby="restart-title"
 			aria-describedby="restart-text"
+			tabindex="-1"
 		>
 			<h2 id="restart-title" class="restart__title">Restart the game?</h2>
 			<p id="restart-text" class="restart__text">
@@ -30,13 +32,16 @@
 import { onMounted, useTemplateRef } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
 import { CURRENCY, START_BALANCE, START_BET } from '../constants/hud';
+import { useFocusTrap } from '../composables/useFocusTrap';
 
 const emit = defineEmits<{ confirm: []; cancel: [] }>();
 
+const dialog = useTemplateRef<HTMLElement>('dialog');
 const confirm = useTemplateRef<HTMLButtonElement>('confirm');
 const numbers = new Intl.NumberFormat('en-US');
 const format = (value: number) => `${numbers.format(value)} ${CURRENCY}`;
 
+useFocusTrap(dialog);
 onKeyStroke('Escape', () => emit('cancel'));
 onMounted(() => confirm.value?.focus());
 </script>
