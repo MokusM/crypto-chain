@@ -6,7 +6,7 @@ import { sceneFor, type SceneMode, type SceneSpec } from '../constants/scenes';
 import { START_GRID } from '../constants/symbols';
 import { CALM_SPIN, MODAL_TIMING, NORMAL_SPIN, TURBO_SPIN } from '../constants/timing';
 import type { SpinOutcome } from '../slot/evaluate';
-import { freeSpin } from '../slot/freeSpins';
+import { freeSpinRounds } from '../slot/freeSpins';
 import { createRandom } from '../slot/random';
 import { spin as spinSlot } from '../slot/spin';
 import { loadAssets, loadModals, loadScene } from './assets';
@@ -269,19 +269,16 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		freeSpinsCounter.set(awarded);
 		await Promise.all([look.set(true), freeSpinsCounter.show(true)]);
 
-		let left = awarded;
 		let total = 0;
-		while (left > 0) {
-			left--;
-			freeSpinsCounter.set(left);
-			events.onFreeSpins(left);
-			const result = freeSpin(random, bet);
+		for (const step of freeSpinRounds(random, bet, awarded)) {
+			const { outcome, left } = step;
+			freeSpinsCounter.set(left - outcome.freeSpins);
+			events.onFreeSpins(left - outcome.freeSpins);
 			sound.spinStart();
-			await reels.spin(result.columns, timingFor(turbo));
-			total += result.total;
-			await present(result, total, bet);
-			if (result.freeSpins > 0) {
-				left += result.freeSpins;
+			await reels.spin(outcome.columns, timingFor(turbo));
+			total = step.total;
+			await present(outcome, total, bet);
+			if (outcome.freeSpins > 0) {
 				freeSpinsCounter.set(left);
 				freeSpinsCounter.pulse();
 				events.onFreeSpins(left);
