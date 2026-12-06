@@ -5,6 +5,7 @@
 		@buy="openBuy"
 		@free-spins="freeSpinsLeft = $event"
 		@modal="modal = $event"
+		@ready="ready = true"
 	/>
 	<component
 		:is="layout.mode === 'mobile' || layout.side ? MobileHud : GameHud"
@@ -14,7 +15,7 @@
 		:balance="balance"
 		:can-lower="betIndex > 0 && !spinning"
 		:can-raise="betIndex < BETS.length - 1 && !spinning"
-		:can-spin="balance >= bet"
+		:can-spin="ready && balance >= bet"
 		:spinning="spinning"
 		:turbo="turbo"
 		:muted="muted"
@@ -64,6 +65,7 @@ const betIndex = ref(START_BET_INDEX);
 const bet = computed(() => BETS[betIndex.value]);
 const buyPrice = computed(() => bet.value * BUY_FREE_SPINS.price);
 const balance = ref(START_BALANCE);
+const ready = ref(false);
 const spinning = ref(false);
 const turbo = ref(false);
 const muted = ref(true);
@@ -74,7 +76,7 @@ const restarting = ref(false);
 const freeSpinsLeft = ref<number | null>(null);
 const modal = ref(false);
 
-const blocked = computed(() => buying.value || paytable.value || restarting.value);
+const blocked = computed(() => !ready.value || buying.value || paytable.value || restarting.value);
 
 watch(muted, (value) => sound.setEnabled(!value));
 
@@ -86,9 +88,17 @@ function changeBet(step: number) {
 async function play(stake: number, round: () => Promise<{ win: number; bonus: number } | undefined> | undefined) {
 	spinning.value = true;
 	balance.value -= stake;
-	const result = await round();
-	if (result) balance.value += result.win + result.bonus;
-	spinning.value = false;
+	try {
+		const result = await round();
+		balance.value += result ? result.win + result.bonus : stake;
+	} catch (error) {
+		console.error(error);
+		balance.value += stake;
+		autoplayLeft.value = 0;
+		freeSpinsLeft.value = null;
+	} finally {
+		spinning.value = false;
+	}
 }
 
 function spin() {
@@ -115,7 +125,7 @@ function openBuy() {
 
 function buy() {
 	buying.value = false;
-	if (spinning.value || !stage.value || balance.value < buyPrice.value) return;
+	if (spinning.value || !ready.value || !stage.value || balance.value < buyPrice.value) return;
 	const options = { bet: bet.value, turbo: turbo.value };
 	play(buyPrice.value, () => stage.value?.buyFreeSpins(options));
 }

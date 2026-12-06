@@ -190,20 +190,25 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		});
 	};
 
+	const fit = async () => {
+		const next = sceneFor(app.screen.width, app.screen.height);
+		if (next !== spec) await useScene(next);
+		layout(next);
+	};
+
 	let queue = Promise.resolve();
-	const fit = () => {
-		queue = queue.then(async () => {
-			const next = sceneFor(app.screen.width, app.screen.height);
-			if (next !== spec) await useScene(next);
-			layout(next);
+	const refit = () => {
+		queue = queue.then(fit).catch((error) => {
+			console.error(error);
+			if (spec) layout(spec);
 		});
-		return queue;
 	};
 
 	await fit();
-	app.renderer.on('resize', fit);
+	app.renderer.on('resize', refit);
 
-	const modals = loadModals().then(() => {
+	const buildModals = async () => {
+		await loadModals();
 		const built = {
 			freeSpins: new Modal(FREE_SPINS_MODAL),
 			totalWin: new Modal(TOTAL_WIN_MODAL),
@@ -214,18 +219,32 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 			modalLayer.addChild(modal);
 		}
 		return built;
-	});
+	};
+
+	type Modals = Awaited<ReturnType<typeof buildModals>>;
+
+	const tryModals = () =>
+		buildModals().catch((error) => {
+			console.error(error);
+			return null;
+		});
+
+	let modals: Promise<Modals | null> = tryModals();
 
 	const seed = readSeed();
 	const random = createRandom(seed);
 	const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const timingFor = (turbo: boolean) => (calm.matches ? CALM_SPIN : turbo ? TURBO_SPIN : NORMAL_SPIN);
 
-	const open = async (name: keyof Awaited<typeof modals>, content: ModalContent) => {
+	const open = async (name: keyof Modals, content: ModalContent) => {
 		events.onModal(true);
-		const modal = (await modals)[name];
-		await modal.show(content);
-		events.onModal(false);
+		try {
+			const ready = await modals;
+			if (ready) await ready[name].show(content);
+			else modals = tryModals();
+		} finally {
+			events.onModal(false);
+		}
 	};
 
 	const present = async (result: SpinOutcome, shown: number, bet: number) => {
