@@ -4,7 +4,7 @@ import { extname, join } from 'node:path';
 
 const flags = process.argv.slice(2).filter((arg) => arg.startsWith('--'));
 const args = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
-const FILE_KEY = args[0] ?? 'ph0lLYr44iSDSXk1EjS2I3';
+const FILE_KEY = args[0] ?? process.env.FIGMA_FILE ?? '';
 const OUT = args[1] ?? 'reference/figma';
 const REFRESH = flags.includes('--refresh');
 const LAYER_DEPTH = 3;
@@ -22,6 +22,7 @@ class RateLimit extends Error {
 
 const api = async (path) => {
 	if (!token) throw new Error('FIGMA_TOKEN is not set');
+	if (!FILE_KEY) throw new Error('FIGMA_FILE is not set');
 	for (let attempt = 1; ; attempt++) {
 		const response = await fetch(`https://api.figma.com/v1/${path}`, { headers: { 'X-Figma-Token': token } });
 		if (response.status === 429) {
@@ -222,7 +223,7 @@ await writeFile(
 	JSON.stringify(
 		{
 			file: file.name,
-			key: FILE_KEY,
+			key: FILE_KEY || undefined,
 			lastModified: file.lastModified,
 			layerScale: LAYER_SCALE,
 			complete: !stopped,

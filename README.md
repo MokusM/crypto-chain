@@ -27,7 +27,7 @@ Dev-сервер — на порту 5189. Потрібен Node 22 або но�
 - `public/images` — шари з Figma у WebP: кімната, ніжка монітора, клавіатура, екран і рамка автомата, лого; `bonus/` — фон, рамка й табло бонусу; `modals/` — арт модалок; `mobile/` — вертикальна кімната, клавіатура, навушники, бик, фон і табло бонусу
 - `src/constants` — розміри макета, координати шарів, барабани, символи; `scenes.ts` — дві компоновки, горизонтальна й вертикальна, з усіма координатами
 - `src/game` — сцена Pixi: кімната зі Spine-світлом, сітка символів, бонус, модалки, масштабування
-- `scripts/figma-cache.mjs` — один раз забирає макет через REST API Figma в `reference/figma` (тека в .gitignore), щоб не витрачати ліміт MCP; `npm run figma:cache` з токеном у `FIGMA_TOKEN`, без токена лише перебудовує `index.json` з того, що вже завантажено
+- `scripts/figma-cache.mjs` — один раз забирає макет через REST API Figma в `reference/figma` (тека в .gitignore), щоб не витрачати ліміт MCP; `npm run figma:cache` з токеном у `FIGMA_TOKEN` і ключем файла в `FIGMA_FILE`, без токена лише перебудовує `index.json` з того, що вже завантажено
 - `scripts/export-figma-art.mjs` — `npm run figma:art`: бере картинки з кешу, обрізає так само, як Figma, і кладе WebP у `public/images`; потрібен ffmpeg
 
 ## Масштабування
