@@ -9,7 +9,7 @@ import type { SpinOutcome } from '../slot/evaluate';
 import { freeSpin } from '../slot/freeSpins';
 import { createRandom } from '../slot/random';
 import { spin as spinSlot } from '../slot/spin';
-import { loadAssets, loadScene } from './assets';
+import { loadAssets, loadModals, loadScene } from './assets';
 import { sound } from '../audio/Sound';
 import { BonusLook } from './BonusLook';
 import { money } from './format';
@@ -89,12 +89,9 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	const reels = new Reels(START_GRID);
 	const counter = new WinCounter();
 	const freeSpinsCounter = new FreeSpinsCounter();
-	const freeSpinsModal = new Modal(FREE_SPINS_MODAL);
-	const totalWinModal = new Modal(TOTAL_WIN_MODAL);
-	const bigWinModal = new Modal(BIG_WIN_MODAL);
-	const modals = [freeSpinsModal, totalWinModal, bigWinModal];
+	const modalLayer = new Container<Modal>({ label: 'modals' });
 	const world = new Container({ label: 'world' });
-	world.addChild(scenery, reels, foreground, counter, freeSpinsCounter, look.overlay, ...modals);
+	world.addChild(scenery, reels, foreground, counter, freeSpinsCounter, look.overlay, modalLayer);
 	app.stage.addChild(world);
 
 	buyButton.on('pointertap', () => {
@@ -106,6 +103,16 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 
 	const scenes: Partial<Record<SceneMode, BuiltScene>> = {};
 	let spec: SceneSpec | undefined;
+	let modalFrame: { x: number; y: number } | null = null;
+
+	const placeModal = (modal: Modal) => {
+		const { mobile: placement } = modal.spec;
+		modal.place(
+			modalFrame
+				? { x: modalFrame.x + placement.x, y: modalFrame.y + placement.y, scale: placement.scale }
+				: { x: 0, y: 0, scale: 1 },
+		);
+	};
 
 	const useScene = async (next: SceneSpec) => {
 		await loadScene(next);
@@ -156,18 +163,13 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 
 		const mobile = current.mode === 'mobile';
 		const side = mobile || height >= COMPACT_HUD.below ? null : sideHud(width, height, x, scale);
-		const frame = {
-			x: (width / 2 - x) / scale - MOBILE_MODAL_FRAME.width / 2,
-			y: (height / 2 - y) / scale - MOBILE_MODAL_FRAME.height / 2,
-		};
-		for (const modal of modals) {
-			const { mobile: placement } = modal.spec;
-			modal.place(
-				mobile
-					? { x: frame.x + placement.x, y: frame.y + placement.y, scale: placement.scale }
-					: { x: 0, y: 0, scale: 1 },
-			);
-		}
+		modalFrame = mobile
+			? {
+					x: (width / 2 - x) / scale - MOBILE_MODAL_FRAME.width / 2,
+					y: (height / 2 - y) / scale - MOBILE_MODAL_FRAME.height / 2,
+				}
+			: null;
+		for (const modal of modalLayer.children) placeModal(modal);
 
 		events.onLayout({
 			mode: current.mode,
@@ -201,13 +203,27 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	await fit();
 	app.renderer.on('resize', fit);
 
+	const modals = loadModals().then(() => {
+		const built = {
+			freeSpins: new Modal(FREE_SPINS_MODAL),
+			totalWin: new Modal(TOTAL_WIN_MODAL),
+			bigWin: new Modal(BIG_WIN_MODAL),
+		};
+		for (const modal of Object.values(built)) {
+			placeModal(modal);
+			modalLayer.addChild(modal);
+		}
+		return built;
+	});
+
 	const seed = readSeed();
 	const random = createRandom(seed);
 	const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const timingFor = (turbo: boolean) => (calm.matches ? CALM_SPIN : turbo ? TURBO_SPIN : NORMAL_SPIN);
 
-	const open = async (modal: Modal, content: ModalContent) => {
+	const open = async (name: keyof Awaited<typeof modals>, content: ModalContent) => {
 		events.onModal(true);
+		const modal = (await modals)[name];
 		await modal.show(content);
 		events.onModal(false);
 	};
@@ -220,14 +236,14 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		}
 		if (result.total >= BIG_WIN * bet) {
 			sound.bigWin();
-			await open(bigWinModal, { value: result.total, format: money, countUp: true });
+			await open('bigWin', { value: result.total, format: money, countUp: true });
 		}
 		reels.dimAll(false);
 	};
 
 	const playFreeSpins = async (awarded: number, { bet, turbo }: SpinOptions) => {
 		sound.freeSpins();
-		await open(freeSpinsModal, { value: awarded, format: String, hold: MODAL_TIMING.freeSpinsHold });
+		await open('freeSpins', { value: awarded, format: String, hold: MODAL_TIMING.freeSpinsHold });
 		buyButton.show(false);
 		counter.hide();
 		freeSpinsCounter.set(awarded);
@@ -253,7 +269,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		}
 
 		if (total > 0) sound.bigWin();
-		await open(totalWinModal, { value: total, format: money, countUp: total > 0 });
+		await open('totalWin', { value: total, format: money, countUp: total > 0 });
 		events.onFreeSpins(null);
 		counter.hide();
 		await Promise.all([look.set(false), freeSpinsCounter.show(false)]);

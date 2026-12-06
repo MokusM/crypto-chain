@@ -45,7 +45,10 @@ export async function loadAssets(scene: SceneSpec) {
 			...spine(id, source),
 			register(pictureKey(id), `spine/${source.folder}/static.webp`),
 		]),
-		...layers(MODAL_LAYERS),
 	];
 	await Promise.all([Assets.load(keys), loadScene(scene)]);
+}
+
+export function loadModals() {
+	return Assets.load(layers(MODAL_LAYERS));
 }
