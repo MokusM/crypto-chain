@@ -39,8 +39,16 @@ npm run build
 
 - `public/spine` — скелети, атласи й статичні картинки символів від аніматора; картинки переведено з PNG у WebP (якість 90, прозорість без втрат)
 - `public/images` — шари з Figma у WebP: кімната, ніжка монітора, клавіатура, екран і рамка автомата, лого; `bonus/` — фон, рамка й табло бонусу; `modals/` — арт модалок; `mobile/` — вертикальна кімната, клавіатура, навушники, бик, фон і табло бонусу
-- `src/constants` — розміри макета, координати шарів, барабани, символи; `scenes.ts` — дві компоновки, горизонтальна й вертикальна, з усіма координатами
-- `src/game` — сцена Pixi: кімната зі Spine-світлом, сітка символів, бонус, модалки, масштабування
+- `src/constants` — розміри макета, координати шарів, барабани, символи, таблиця виплат і RTP, ставки, тривалості; `scenes.ts` — дві компоновки, горизонтальна й вертикальна, з усіма координатами
+- `src/slot` — математика без Pixi: генератор з зерном, стрічки, спін, підрахунок ліній і scatter (`evaluate.ts`), цикл фріспінів, спільний для гри й симуляції (`freeSpins.ts`), точний RTP (`rtp.ts`); поруч — тести `*.test.ts`
+- `src/game` — сцена Pixi: кімната зі Spine-світлом, сітка символів з пулом скелетів Spine, бонус, модалки, табло, масштабування, завантаження арту (`assets.ts`)
+- `src/components` — HTML поверх сцени: панелі для комп'ютера й телефона, автоплей, діалоги купівлі, таблиці виплат і перезапуску
+- `src/composables/useFocusTrap.ts` — фокус лишається в діалозі, поки він відкритий, і повертається на кнопку після закриття
+- `src/audio/Sound.ts` — звук, синтезований через Web Audio
+- `src/utils/at.ts` — доступ за індексом з перевіркою (у TypeScript увімкнено `noUncheckedIndexedAccess`)
+- `scripts/simulate.ts` — `npm run simulate`: симуляція мільйонів спінів
+- `scripts/rtp.ts` — `npm run rtp`: точний RTP повним перебором положень барабанів
+- `eslint.config.js` — правила ESLint
 - `scripts/figma-cache.mjs` — один раз забирає макет через REST API Figma в `reference/figma` (тека в .gitignore), щоб не витрачати ліміт MCP; `npm run figma:cache` з токеном у `FIGMA_TOKEN` і ключем файла в `FIGMA_FILE`, без токена лише перебудовує `index.json` з того, що вже завантажено
 - `scripts/export-figma-art.mjs` — `npm run figma:art`: бере картинки з кешу, обрізає так само, як Figma, і кладе WebP у `public/images`; потрібен ffmpeg
 
@@ -70,7 +78,10 @@ npm run build
 - Buy Free Spins: діалог з арту макета (плата, кнопки ✓ і ✗) у HTML поверх сцени, з тим самим масштабом; ціна 15 × ставки, 10 фріспінів одразу; якщо балансу не вистачає, ✓ сіра й неактивна, під кнопками підказка. Escape або клік повз закривають
 
 - кнопки панелі: «додому» перезапускає гру (баланс і ставка до початкових, з підтвердженням), «i» відкриває таблицю виплат у FUN для поточної ставки з правилами й схемою 10 ліній, автоплей крутить 10, 25, 50 або 100 спінів (лічильник на кнопці, повторне натискання зупиняє)
-- звук синтезується в коді через Web Audio (`src/audio/Sound.ts`), без файлів: розгін барабанів, стук зупинки кожного барабана, scatter, виграш (більший — довша фраза), фанфара Big Win і Total Win, вхід у фріспіни. На старті вимкнений, вмикається кнопкою звуку
+- звук синтезується в коді через Web Audio (`src/audio/Sound.ts`), без файлів: розгін барабанів, стук зупинки кожного барабана, scatter, виграш (більший — довша фраза), фанфара Big Win і Total Win, вхід у фріспіни. На старті вимкнений, вмикається кнопкою звуку; якщо браузер призупинив звук (дзвінок, інша вкладка), він відновлюється сам
+- клавіатура: Tab доходить і до кнопки Buy Free Spins на сцені; у діалогах фокус не виходить назовні, Escape закриває, фокус повертається на кнопку; модалки сцени закриваються Escape, Enter або пробілом. Після кліку мишею по кнопці панелі пробіл знову крутить барабани, а не натискає її вдруге. Виграш раунду озвучується читачам екрана (`aria-live`)
+- при `prefers-reduced-motion` вхід і вихід з бонусу без білого спалаху, іконка спіну не обертається
+- продуктивність: скелети Spine для анімацій символів беруться з пулу й не оновлюються, поки не грають; світіння тексту запечене в текстуру замість фільтра розмиття щокадру, лічильник виграшу — BitmapText
 
 Шрифтів з макета (Digital-7, Visby CF) у проєкті немає: замість них DSEG7/DSEG14 і Fredoka, кольори, обведення й світіння взяті з макета.
 
@@ -100,3 +111,14 @@ RTP пораховано точно, повним перебором: `npm run r
 Збірка: JavaScript 685 КБ (219 КБ gzip), разом з картинками й атласами обох компоновок — 6,9 МБ (було 10 МБ). Атласи Spine і статичні символи в WebP: 0,86 МБ замість 3,9 МБ у PNG.
 
 Перша загрузка разом з кодом і шрифтами: на комп'ютері близько 1,8 МБ (було 8,2 МБ), на телефоні — 1,8 МБ (було 8 МБ). Модалки (2,8 МБ) і арт бонусу (0,73 і 0,52 МБ) довантажуються вже після старту гри.
+
+## English
+
+Crypto Chain is a demo version of a 5 × 3 slot, rebuilt from the original Figma layout and Spine animations. It plays with FUN currency, no real money. Live: https://mokusm.github.io/crypto-chain/.
+
+- Stack: Vite, Vue 3, TypeScript, SCSS, PixiJS 8, `@esotericsoftware/spine-pixi-v8` 4.2.x, GSAP.
+- Run: `npm install`, `npm run dev` (port 5189, Node 22+). Checks, the same as in CI before the build: `npm run lint`, `npm test`, `npm run build`.
+- Two layouts from Figma, landscape (1932 × 940) and portrait (780 × 1416), switched by screen orientation; each layout loads only its own art, the bonus art loads after the game starts.
+- Game logic lives in `src/slot` without Pixi: seeded random (`?seed=7`), 10 lines, wild, scatter, free spins with retriggers. The exact RTP is 98.1055%, computed by enumerating every reel position (`npm run rtp`) and checked by unit tests against an analytic calculation in `src/slot/rtp.ts`.
+- Keyboard and accessibility: Space or Enter spins, Tab reaches every control including Buy Free Spins, dialogs trap focus and close on Escape, wins are announced via `aria-live`, `prefers-reduced-motion` gets a calm version.
+- Art rights: the Figma art (`public/images`) belongs to the designer, the Spine animations (`public/spine`) to the animator of the original project. They are here only to show this demo version of the slot and may not be reused.
