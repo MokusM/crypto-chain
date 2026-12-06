@@ -86,7 +86,9 @@ export class SymbolView extends Container {
 
 	private play(name: string) {
 		return new Promise<void>((resolve) => {
-			const entry = this.show().state.setAnimation(0, name, false);
+			const animation = this.show();
+			const entry = animation.state.setAnimation(0, name, false);
+			animation.update(0);
 			entry.listener = {
 				complete: () => {
 					this.rest();
