@@ -5,11 +5,38 @@ import { REELS } from '../constants/layout';
 import type { SymbolId } from '../constants/symbols';
 import { atlasKey, pictureKey, skeletonKey } from './assets';
 
+const idle = new Map<SymbolId, Spine[]>();
+const animationNames = new Map<SymbolId, Set<string>>();
+
+const acquire = (id: SymbolId) => {
+	const animation =
+		idle.get(id)?.pop() ?? Spine.from({ skeleton: skeletonKey(id), atlas: atlasKey(id), autoUpdate: false });
+	if (!animationNames.has(id)) {
+		animationNames.set(id, new Set(animation.skeleton.data.animations.map(({ name }) => name)));
+	}
+	animation.autoUpdate = true;
+	return animation;
+};
+
+const release = (id: SymbolId, animation: Spine) => {
+	animation.autoUpdate = false;
+	animation.state.clearTracks();
+	animation.skeleton.setToSetupPose();
+	animation.removeFromParent();
+	const free = idle.get(id) ?? [];
+	free.push(animation);
+	idle.set(id, free);
+};
+
+const hasAnimation = (id: SymbolId, name: string) => {
+	if (!animationNames.has(id)) release(id, acquire(id));
+	return animationNames.get(id)?.has(name) ?? false;
+};
+
 export class SymbolView extends Container {
 	id: SymbolId;
 	private readonly picture: Sprite;
-	private readonly animations = new Map<SymbolId, Spine>();
-	private animation: Spine;
+	private animation: Spine | null = null;
 
 	constructor(id: SymbolId) {
 		super({ label: 'symbol' });
@@ -17,18 +44,15 @@ export class SymbolView extends Container {
 		this.picture = new Sprite({ anchor: 0.5 });
 		this.scale.set(REELS.symbolScale);
 		this.hitArea = new Rectangle(-REELS.cellWidth / 2, -REELS.cellHeight / 2, REELS.cellWidth, REELS.cellHeight);
-		this.animation = this.animationFor(id);
 		this.addChild(this.picture);
 		this.setSymbol(id);
 	}
 
 	setSymbol(id: SymbolId) {
+		this.dropAnimation();
 		this.id = id;
 		this.label = id;
 		this.picture.texture = Texture.from(pictureKey(id));
-		this.removeChild(this.animation);
-		this.animation = this.animationFor(id);
-		this.addChild(this.animation);
 		this.rest();
 	}
 
@@ -37,7 +61,7 @@ export class SymbolView extends Container {
 	}
 
 	playLanding() {
-		if (!this.has('landing')) return Promise.resolve();
+		if (!hasAnimation(this.id, 'landing')) return Promise.resolve();
 		return this.play('landing');
 	}
 
@@ -45,24 +69,24 @@ export class SymbolView extends Container {
 		gsap.to(this, { alpha: dimmed ? 0.35 : 1, duration: 0.25, overwrite: true });
 	}
 
-	private animationFor(id: SymbolId) {
-		let animation = this.animations.get(id);
-		if (!animation) {
-			animation = Spine.from({ skeleton: skeletonKey(id), atlas: atlasKey(id) });
-			this.animations.set(id, animation);
+	private show() {
+		if (!this.animation) {
+			this.animation = acquire(this.id);
+			this.addChild(this.animation);
 		}
-		return animation;
+		this.picture.visible = false;
+		return this.animation;
 	}
 
-	private has(name: string) {
-		return Boolean(this.animation.skeleton.data.findAnimation(name));
+	private dropAnimation() {
+		if (this.animation) release(this.id, this.animation);
+		this.animation = null;
+		this.picture.visible = true;
 	}
 
 	private play(name: string) {
 		return new Promise<void>((resolve) => {
-			this.picture.visible = false;
-			this.animation.visible = true;
-			const entry = this.animation.state.setAnimation(0, name, false);
+			const entry = this.show().state.setAnimation(0, name, false);
 			entry.listener = {
 				complete: () => {
 					this.rest();
@@ -73,15 +97,7 @@ export class SymbolView extends Container {
 	}
 
 	private rest() {
-		if (this.has('idle')) {
-			this.picture.visible = false;
-			this.animation.visible = true;
-			this.animation.state.setAnimation(0, 'idle', true);
-			return;
-		}
-		this.animation.state.clearTracks();
-		this.animation.skeleton.setToSetupPose();
-		this.animation.visible = false;
-		this.picture.visible = true;
+		if (hasAnimation(this.id, 'idle')) this.show().state.setAnimation(0, 'idle', true);
+		else this.dropAnimation();
 	}
 }
