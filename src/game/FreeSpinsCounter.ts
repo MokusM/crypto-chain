@@ -1,31 +1,20 @@
-import { BlurFilter, Container, Text, type TextStyleOptions } from 'pixi.js';
+import { Container, Text, type TextStyleOptions } from 'pixi.js';
 import gsap from 'gsap';
 import { DIGITAL_FONT, LABEL_FONT } from '../constants/layout';
 import type { CounterSpec } from '../constants/scenes';
 import { createLayer } from './createLayer';
 
-const LIT: TextStyleOptions = { fill: '#a6ffae', stroke: { color: '#0a4320', width: 2 } };
-const GLOW = { color: '#b5ffbc', alpha: 1, blur: 7 };
+const LIT: TextStyleOptions = {
+	fill: '#a6ffae',
+	stroke: { color: '#0a4320', width: 2 },
+	dropShadow: { color: '#b5ffbc', alpha: 0.85, blur: 10, distance: 0, angle: 0 },
+	padding: 12,
+};
 
-class GlowText extends Container {
-	private readonly texts: Text[];
-
-	constructor(style: TextStyleOptions) {
-		super();
-		const glow = new Text({ text: '', anchor: 0.5, style: { ...style, fill: GLOW.color, stroke: undefined } });
-		glow.alpha = GLOW.alpha;
-		glow.filters = [new BlurFilter({ strength: GLOW.blur, quality: 4 })];
-		this.texts = [glow, new Text({ text: '', anchor: 0.5, style: { ...style, ...LIT } })];
-		this.addChild(...this.texts);
-	}
-
-	set text(value: string) {
-		for (const text of this.texts) text.text = value;
-	}
-}
+const glowText = (style: TextStyleOptions) => new Text({ text: '', anchor: 0.5, style: { ...style, ...LIT } });
 
 export class FreeSpinsCounter extends Container {
-	private cells: GlowText[] = [];
+	private cells: Text[] = [];
 	private readonly digits = new Container({ label: 'digits' });
 	private spec?: CounterSpec;
 	private value = 0;
@@ -40,12 +29,12 @@ export class FreeSpinsCounter extends Container {
 		for (const child of this.removeChildren()) if (child !== this.digits) child.destroy({ children: true });
 		for (const cell of this.digits.removeChildren()) cell.destroy({ children: true });
 
-		const caption = new GlowText({ fontFamily: LABEL_FONT, fontSize: label.fontSize });
+		const caption = glowText({ fontFamily: LABEL_FONT, fontSize: label.fontSize });
 		caption.text = 'FREE SPINS';
 		caption.position.set(label.x, label.y);
 
 		this.cells = Array.from({ length: digits.cells }, (_, index) => {
-			const cell = new GlowText({ fontFamily: DIGITAL_FONT, fontWeight: '700', fontSize: digits.fontSize });
+			const cell = glowText({ fontFamily: DIGITAL_FONT, fontWeight: '700', fontSize: digits.fontSize });
 			cell.position.set(digits.right - (digits.cells - 1 - index) * digits.pitch, digits.y);
 			return cell;
 		});

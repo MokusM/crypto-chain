@@ -1,55 +1,46 @@
-import { BlurFilter, Container, FillGradient, Graphics, Sprite, Text, type TextStyleOptions } from 'pixi.js';
+import { Container, FillGradient, Graphics, Sprite, Text, type TextStyleOptions } from 'pixi.js';
 import gsap from 'gsap';
 import { DESIGN, DIGITAL_FONT } from '../constants/layout';
 import { MODAL_SHADE, type ModalPiece, type ModalSpec, type Placement, type ValueLook } from '../constants/modals';
 import { MODAL_TIMING } from '../constants/timing';
 
-interface Look {
-	text: TextStyleOptions;
-	glow?: string;
-}
+const GLOW = { alpha: 0.75, blur: 22, distance: 3, angle: Math.PI / 2 };
 
-const GLOW = { alpha: 0.75, blur: 18, offsetY: 3 };
-
-const LOOKS: Record<ValueLook, Look> = {
+const LOOKS: Record<ValueLook, TextStyleOptions> = {
 	digital: {
-		text: {
-			fontFamily: DIGITAL_FONT,
-			fontWeight: '700',
-			fill: '#a6ffae',
-			stroke: { color: '#0a4320', width: 2 },
-			dropShadow: { color: '#b5ffbc', alpha: 1, blur: 10, distance: 0, angle: 0 },
-			padding: 16,
-		},
+		fontFamily: DIGITAL_FONT,
+		fontWeight: '700',
+		fill: '#a6ffae',
+		stroke: { color: '#0a4320', width: 2 },
+		dropShadow: { color: '#b5ffbc', alpha: 1, blur: 10, distance: 0, angle: 0 },
+		padding: 16,
 	},
 	gold: {
-		text: {
-			fontFamily: 'Fredoka Variable',
-			fontWeight: '700',
-			letterSpacing: -0.7,
-			fill: new FillGradient({
-				type: 'linear',
-				start: { x: 0, y: 0 },
-				end: { x: 0, y: 1 },
-				colorStops: [
-					{ offset: 0.4, color: '#ffe200' },
-					{ offset: 1, color: '#ff5e00' },
-				],
-				textureSpace: 'local',
-			}),
-			stroke: { color: '#a76601', width: 4, join: 'round' },
-		},
-		glow: '#fffc01',
+		fontFamily: 'Fredoka Variable',
+		fontWeight: '700',
+		letterSpacing: -0.7,
+		fill: new FillGradient({
+			type: 'linear',
+			start: { x: 0, y: 0 },
+			end: { x: 0, y: 1 },
+			colorStops: [
+				{ offset: 0.4, color: '#ffe200' },
+				{ offset: 1, color: '#ff5e00' },
+			],
+			textureSpace: 'local',
+		}),
+		stroke: { color: '#a76601', width: 4, join: 'round' },
+		dropShadow: { ...GLOW, color: '#fffc01' },
+		padding: 32,
 	},
 	cyan: {
-		text: {
-			fontFamily: 'Fredoka Variable',
-			fontWeight: '700',
-			letterSpacing: -0.7,
-			fill: '#03e7ff',
-			stroke: { color: '#003681', width: 4, join: 'round' },
-		},
-		glow: '#01e2ff',
+		fontFamily: 'Fredoka Variable',
+		fontWeight: '700',
+		letterSpacing: -0.7,
+		fill: '#03e7ff',
+		stroke: { color: '#003681', width: 4, join: 'round' },
+		dropShadow: { ...GLOW, color: '#01e2ff' },
+		padding: 32,
 	},
 };
 
@@ -73,7 +64,6 @@ export class Modal extends Container {
 	private readonly frame = new Container({ label: 'frame' });
 	private readonly content = new Container();
 	private readonly value = new Container({ label: 'value' });
-	private readonly texts: Text[] = [];
 	private readonly main: Text;
 	private readonly moving: Moving[] = [];
 	private loops: gsap.core.Animation[] = [];
@@ -85,22 +75,12 @@ export class Modal extends Container {
 			.rect(-SHADE_COVER, -SHADE_COVER, SHADE_COVER * 2, SHADE_COVER * 2)
 			.fill({ color: MODAL_SHADE.color, alpha: MODAL_SHADE.alpha });
 
-		const look = LOOKS[spec.value.look];
-		if (look.glow) {
-			const glow = new Text({
-				text: '',
-				anchor: 0.5,
-				style: { ...look.text, fill: look.glow, stroke: { color: look.glow, width: 4 } },
-			});
-			glow.y = GLOW.offsetY;
-			glow.alpha = GLOW.alpha;
-			glow.filters = [new BlurFilter({ strength: GLOW.blur, quality: 4 })];
-			this.texts.push(glow);
-		}
-		this.main = new Text({ text: '', anchor: 0.5, style: { ...look.text, fontSize: spec.value.fontSize } });
-		this.texts.push(this.main);
-		for (const text of this.texts) text.style.fontSize = spec.value.fontSize;
-		this.value.addChild(...this.texts);
+		this.main = new Text({
+			text: '',
+			anchor: 0.5,
+			style: { ...LOOKS[spec.value.look], fontSize: spec.value.fontSize },
+		});
+		this.value.addChild(this.main);
 		this.value.position.set(spec.value.x, spec.value.y);
 
 		for (const layer of spec.layers) {
@@ -201,7 +181,7 @@ export class Modal extends Container {
 	}
 
 	private write(text: string) {
-		for (const item of this.texts) item.text = text;
+		this.main.text = text;
 		this.value.scale.set(Math.min(1, this.spec.value.maxWidth / this.main.width));
 	}
 
