@@ -2,7 +2,7 @@ import { Application, Container } from 'pixi.js';
 import { COMPACT_HUD, DESIGN, EDGE_MARGIN, SIDE_COLUMN_RIGHT } from '../constants/layout';
 import { BIG_WIN_MODAL, FREE_SPINS_MODAL, MOBILE_MODAL_FRAME, TOTAL_WIN_MODAL } from '../constants/modals';
 import { BIG_WIN, BUY_FREE_SPINS } from '../constants/paytable';
-import { sceneFor, type SceneMode, type SceneSpec } from '../constants/scenes';
+import { SCENES, sceneFor, type SceneMode, type SceneSpec } from '../constants/scenes';
 import { START_GRID } from '../constants/symbols';
 import { CALM_SPIN, MODAL_TIMING, NORMAL_SPIN, TURBO_SPIN } from '../constants/timing';
 import type { SpinOutcome } from '../slot/evaluate';
@@ -223,6 +223,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 
 	let queue = Promise.resolve();
 	const refit = () => {
+		if (spec) layout(spec);
 		queue = queue.then(fit).catch((error) => {
 			console.error(error);
 			if (spec) layout(spec);
@@ -231,6 +232,11 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 
 	await fit();
 	app.renderer.on('resize', refit);
+
+	if (window.matchMedia('(any-pointer: coarse)').matches) {
+		const others = Object.values(SCENES).filter((scene) => scene !== spec);
+		void Promise.all(others.map(loadScene)).catch((error) => console.error(error));
+	}
 
 	const buildModals = async () => {
 		await loadModals();
