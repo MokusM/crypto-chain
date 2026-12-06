@@ -1,5 +1,9 @@
 <template>
-	<div class="mobile-hud" :class="{ 'mobile-hud--dimmed': dimmed }" :style="style">
+	<div
+		class="mobile-hud"
+		:class="{ 'mobile-hud--dimmed': dimmed, 'mobile-hud--side': layout.side }"
+		:style="style"
+	>
 		<div class="mobile-hud__center">
 			<div v-if="panel === 'menu'" id="mobile-hud-menu" class="mobile-hud__popover mobile-hud__popover--menu">
 				<button
@@ -188,12 +192,26 @@ watch(
 	},
 );
 
-const style = computed(() => ({
-	left: `${props.layout.hudLeft}px`,
-	top: `${props.layout.hudTop}px`,
-	width: `${props.layout.hudWidth}px`,
-	transform: `scale(${props.layout.scale})`,
-}));
+const style = computed(() => {
+	const { side } = props.layout;
+	if (side) {
+		return {
+			left: '0px',
+			top: '0px',
+			width: `${side.width}px`,
+			height: `${side.height}px`,
+			transform: `scale(${side.scale})`,
+			'--side-left': `${side.left}px`,
+			'--side-column': `${side.column}px`,
+		};
+	}
+	return {
+		left: `${props.layout.hudLeft}px`,
+		top: `${props.layout.hudTop}px`,
+		width: `${props.layout.hudWidth}px`,
+		transform: `scale(${props.layout.scale})`,
+	};
+});
 </script>
 
 <style scoped lang="scss">
@@ -435,6 +453,78 @@ $grey: #d9d9d9;
 		height: 1px;
 		overflow: hidden;
 		clip-path: inset(50%);
+	}
+
+	&--side {
+		background: linear-gradient(rgb(0 0 0 / 0%) calc(100% - 96px), rgb(0 0 0 / 80%));
+		pointer-events: none;
+
+		button,
+		.mobile-hud__popover,
+		.mobile-hud__autoplay {
+			pointer-events: auto;
+		}
+
+		.mobile-hud__center {
+			left: 0;
+			width: 100%;
+		}
+
+		.mobile-hud__round {
+			left: calc(var(--side-column) - 40px);
+
+			&--menu {
+				top: 24px;
+				left: calc(var(--side-left) + 24px);
+			}
+
+			&--bet {
+				top: 24px;
+				left: calc(var(--side-left) + 124px);
+			}
+
+			&--turbo {
+				top: calc(50% - 222px);
+			}
+
+			&--auto {
+				top: calc(50% + 142px);
+			}
+		}
+
+		.mobile-hud__spin {
+			top: calc(50% - 98px);
+			left: calc(var(--side-column) - 98px);
+		}
+
+		.mobile-hud__popover {
+			top: 116px;
+			bottom: auto;
+			left: calc(var(--side-left) + 20px);
+		}
+
+		.mobile-hud__autoplay {
+			top: calc(50% - 114px);
+			bottom: auto;
+			left: auto;
+			right: calc(100% - var(--side-column) + 114px);
+		}
+
+		.mobile-hud__text {
+			top: auto;
+			bottom: 20px;
+			font-size: 26px;
+
+			&--bet {
+				right: calc(50% + 24px);
+				left: auto;
+			}
+
+			&--balance {
+				right: auto;
+				left: calc(50% + 24px);
+			}
+		}
 	}
 }
 

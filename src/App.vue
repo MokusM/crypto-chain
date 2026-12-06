@@ -7,7 +7,7 @@
 		@modal="modal = $event"
 	/>
 	<component
-		:is="layout.mode === 'mobile' ? MobileHud : GameHud"
+		:is="layout.mode === 'mobile' || layout.side ? MobileHud : GameHud"
 		v-if="layout"
 		:layout="layout"
 		:bet="bet"

@@ -76,6 +76,8 @@ export const EDGE_MARGIN = 24;
 
 export const SIDE_COLUMN_RIGHT = 430;
 
+export const COMPACT_HUD = { below: 520, maxScale: 0.6, fitHeight: 560, edge: 122 };
+
 export const REELS = {
 	columns: 5,
 	rows: 3,

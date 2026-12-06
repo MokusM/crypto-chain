@@ -1,5 +1,5 @@
 import { Application, Container } from 'pixi.js';
-import { EDGE_MARGIN, SIDE_COLUMN_RIGHT } from '../constants/layout';
+import { COMPACT_HUD, DESIGN, EDGE_MARGIN, SIDE_COLUMN_RIGHT } from '../constants/layout';
 import { BIG_WIN_MODAL, FREE_SPINS_MODAL, MOBILE_MODAL_FRAME, TOTAL_WIN_MODAL } from '../constants/modals';
 import { BIG_WIN, BUY_FREE_SPINS } from '../constants/paytable';
 import { sceneFor, type SceneMode, type SceneSpec } from '../constants/scenes';
@@ -25,6 +25,14 @@ declare global {
 	var __PIXI_APP__: Application | undefined;
 }
 
+export interface SideHud {
+	scale: number;
+	width: number;
+	height: number;
+	left: number;
+	column: number;
+}
+
 export interface StageLayout {
 	mode: SceneMode;
 	scale: number;
@@ -34,6 +42,7 @@ export interface StageLayout {
 	hudTop: number;
 	hudWidth: number;
 	modal: { left: number; top: number; scale: number };
+	side: SideHud | null;
 }
 
 export interface SpinOptions {
@@ -115,6 +124,20 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		spec = next;
 	};
 
+	const sideHud = (width: number, height: number, x: number, scale: number): SideHud => {
+		const hudScale = Math.min(COMPACT_HUD.maxScale, height / COMPACT_HUD.fitHeight);
+		const visibleRight = Math.min(DESIGN.width, (width - x) / scale);
+		const columnCenter = (DESIGN.width - SIDE_COLUMN_RIGHT + visibleRight) / 2;
+		const column = Math.min(x + columnCenter * scale, width - COMPACT_HUD.edge * hudScale);
+		return {
+			scale: hudScale,
+			width: width / hudScale,
+			height: height / hudScale,
+			left: Math.max(0, x) / hudScale,
+			column: column / hudScale,
+		};
+	};
+
 	const layout = (current: SceneSpec) => {
 		const { width, height } = app.screen;
 		const { design, safe } = current;
@@ -132,6 +155,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		}
 
 		const mobile = current.mode === 'mobile';
+		const side = mobile || height >= COMPACT_HUD.below ? null : sideHud(width, height, x, scale);
 		const frame = {
 			x: (width / 2 - x) / scale - MOBILE_MODAL_FRAME.width / 2,
 			y: (height / 2 - y) / scale - MOBILE_MODAL_FRAME.height / 2,
@@ -160,6 +184,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 						scale,
 					}
 				: { left: x, top: y, scale },
+			side,
 		});
 	};
 
