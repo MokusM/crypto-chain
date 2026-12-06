@@ -96,7 +96,7 @@ const COUNTS = [5, 4, 3] as const;
 const panel = useTemplateRef<HTMLElement>('panel');
 const numbers = new Intl.NumberFormat('en-US');
 const format = (value: number) => `${numbers.format(Math.round(value))} ${CURRENCY}`;
-const picture = (id: SymbolId) => `${import.meta.env.BASE_URL}spine/${SYMBOLS[id].folder}/static.png`;
+const picture = (id: SymbolId) => `${import.meta.env.BASE_URL}spine/${SYMBOLS[id].folder}/static.webp`;
 
 const paying = computed(() =>
 	(Object.entries(LINE_PAYS) as [SymbolId, Record<3 | 4 | 5, number>][]).map(([id, pays]) => ({ id, pays })),

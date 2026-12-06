@@ -43,7 +43,7 @@ export async function loadAssets(scene: SceneSpec) {
 		...spine('room', ROOM_SPINE),
 		...Object.entries(SYMBOLS).flatMap(([id, source]) => [
 			...spine(id, source),
-			register(pictureKey(id), `spine/${source.folder}/static.png`),
+			register(pictureKey(id), `spine/${source.folder}/static.webp`),
 		]),
 		...layers(MODAL_LAYERS),
 	];
