@@ -9,7 +9,7 @@
 		>
 			<h2 id="restart-title" class="restart__title">Restart the game?</h2>
 			<p id="restart-text" class="restart__text">
-				Balance goes back to {{ format(START_BALANCE) }} and the bet to {{ format(BETS[START_BET_INDEX]) }}.
+				Balance goes back to {{ format(START_BALANCE) }} and the bet to {{ format(START_BET) }}.
 			</p>
 			<div class="restart__actions">
 				<button class="restart__button" type="button" @click="emit('cancel')">Cancel</button>
@@ -29,7 +29,7 @@
 <script setup lang="ts">
 import { onMounted, useTemplateRef } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
-import { BETS, CURRENCY, START_BALANCE, START_BET_INDEX } from '../constants/hud';
+import { CURRENCY, START_BALANCE, START_BET } from '../constants/hud';
 
 const emit = defineEmits<{ confirm: []; cancel: [] }>();
 

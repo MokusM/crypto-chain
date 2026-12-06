@@ -5,18 +5,32 @@ import type { SymbolId } from '../constants/symbols';
 import type { SpinTiming } from '../constants/timing';
 import type { Cell } from '../slot/evaluate';
 import { STRIPS } from '../slot/strips';
+import { at } from '../utils/at';
 import { pictureKey } from './assets';
 import { SymbolView } from './SymbolView';
 
 const rowY = (row: number) => (row - (REELS.rows - 1) / 2) * REELS.cellHeight;
 const columnX = (column: number) => (column - (REELS.columns - 1) / 2) * REELS.cellWidth;
 
-export class Reels extends Container {
-	readonly columns: SymbolView[][];
-	private readonly strips: Container[];
-	private readonly blurs: BlurFilter[];
+export interface ReelEvents {
+	onStop: (column: number) => void;
+	onScatter: (column: number) => void;
+}
 
-	constructor(rows: SymbolId[][]) {
+interface Reel {
+	strip: Container;
+	blur: BlurFilter;
+	views: SymbolView[];
+	source: SymbolId[];
+}
+
+export class Reels extends Container {
+	private readonly reels: Reel[];
+
+	constructor(
+		rows: SymbolId[][],
+		private readonly events: ReelEvents,
+	) {
 		super({ label: 'reels' });
 		this.position.set(REELS.centerX, REELS.centerY);
 
@@ -32,23 +46,23 @@ export class Reels extends Container {
 		spinLayer.addChild(mask);
 		spinLayer.mask = mask;
 
-		this.strips = Array.from({ length: REELS.columns }, (_, column) => {
+		this.reels = Array.from({ length: REELS.columns }, (_, column) => {
 			const strip = new Container({ label: `strip-${column}`, x: columnX(column), visible: false });
 			spinLayer.addChild(strip);
-			return strip;
-		});
-
-		this.blurs = this.strips.map(() => new BlurFilter({ strengthX: 0, strengthY: 0, quality: 2 }));
-
-		this.columns = Array.from({ length: REELS.columns }, (_, column) =>
-			Array.from({ length: REELS.rows }, (_, row) => {
-				const view = new SymbolView(rows[row][column]);
+			const views = Array.from({ length: REELS.rows }, (_, row) => {
+				const view = new SymbolView(at(at(rows, row), column));
 				view.position.set(columnX(column), rowY(row));
 				return view;
-			}),
-		);
+			});
+			return {
+				strip,
+				blur: new BlurFilter({ strengthX: 0, strengthY: 0, quality: 2 }),
+				views,
+				source: at(STRIPS, column),
+			};
+		});
 
-		this.addChild(spinLayer, ...this.columns.flat());
+		this.addChild(spinLayer, ...this.views());
 	}
 
 	spin(result: SymbolId[][], timing: SpinTiming) {
@@ -58,25 +72,25 @@ export class Reels extends Container {
 
 	async showWins(cells: Cell[]) {
 		if (cells.length === 0) return;
-		const winners = new Set(cells.map(({ column, row }) => this.columns[column][row]));
-		for (const view of this.columns.flat()) view.dim(!winners.has(view));
+		const winners = new Set(cells.map(({ column, row }) => at(at(this.reels, column).views, row)));
+		for (const view of this.views()) view.dim(!winners.has(view));
 		await Promise.all([...winners].map((view) => view.playWin()));
 	}
 
 	dimAll(dimmed: boolean) {
-		for (const view of this.columns.flat()) view.dim(dimmed);
+		for (const view of this.views()) view.dim(dimmed);
+	}
+
+	private views() {
+		return this.reels.flatMap((reel) => reel.views);
 	}
 
 	private spinColumn(column: number, result: SymbolId[], timing: SpinTiming) {
-		const views = this.columns[column];
-		const strip = this.strips[column];
-		const blur = this.blurs[column];
+		const { strip, blur, views, source } = at(this.reels, column);
 		const duration = timing.duration + timing.stagger * column;
-		const source = STRIPS[column];
 		const start = Math.floor(Math.random() * source.length);
-		const filler = Array.from(
-			{ length: Math.ceil(timing.speed * duration) },
-			(_, index) => source[(start + index) % source.length],
+		const filler = Array.from({ length: Math.ceil(timing.speed * duration) }, (_, index) =>
+			at(source, (start + index) % source.length),
 		);
 		const sequence = [...result, ...filler, ...views.map((view) => view.id)];
 		const distance = (sequence.length - REELS.rows) * REELS.cellHeight;
@@ -97,11 +111,11 @@ export class Reels extends Container {
 				onComplete: () => {
 					strip.visible = false;
 					views.forEach((view, row) => {
-						view.setSymbol(result[row]);
+						view.setSymbol(at(result, row));
 						view.visible = true;
 						view.playLanding();
 					});
-					if (result.includes('scatter')) this.emit('scatter', column);
+					if (result.includes('scatter')) this.events.onScatter(column);
 					resolve();
 				},
 			})
@@ -114,7 +128,7 @@ export class Reels extends Container {
 				.to(strip, { y: distance + timing.bounce * REELS.cellHeight, duration, ease: 'power1.in' }, '<')
 				.call(() => {
 					strip.filters = [];
-					this.emit('reel-stop', column);
+					this.events.onStop(column);
 				})
 				.to(strip, { y: distance, duration: timing.land, ease: 'power2.out' });
 		});

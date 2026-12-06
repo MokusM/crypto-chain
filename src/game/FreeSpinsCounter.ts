@@ -75,7 +75,7 @@ export class FreeSpinsCounter extends Container {
 		this.value = value;
 		const text = String(Math.max(value, 0)).padStart(this.cells.length, ' ').slice(-this.cells.length);
 		this.cells.forEach((cell, index) => {
-			cell.text = text[index].trim();
+			cell.text = text.charAt(index).trim();
 		});
 	}
 

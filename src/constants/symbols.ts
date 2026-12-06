@@ -1,4 +1,16 @@
-export type SymbolId = 'wild' | 'scatter' | 'bull' | 'bear' | 'shib' | 'bitcoin' | 'ethereum' | 'solana' | 'litecoin';
+export const SYMBOL_IDS = [
+	'wild',
+	'scatter',
+	'bull',
+	'bear',
+	'shib',
+	'bitcoin',
+	'ethereum',
+	'solana',
+	'litecoin',
+] as const;
+
+export type SymbolId = (typeof SYMBOL_IDS)[number];
 
 export interface SpineSource {
 	folder: string;

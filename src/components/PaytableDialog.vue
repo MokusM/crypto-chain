@@ -82,11 +82,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef } from 'vue';
+import { onMounted, useTemplateRef } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
 import { CURRENCY } from '../constants/hud';
 import { BUY_FREE_SPINS, FREE_SPINS_AWARD, LINE_PAYS, PAYLINES, SCATTER_PAYS } from '../constants/paytable';
-import { SYMBOL_NAMES, SYMBOLS, type SymbolId } from '../constants/symbols';
+import { SYMBOL_IDS, SYMBOL_NAMES, SYMBOLS, type SymbolId } from '../constants/symbols';
 
 defineProps<{ bet: number }>();
 const emit = defineEmits<{ close: [] }>();
@@ -98,9 +98,10 @@ const numbers = new Intl.NumberFormat('en-US');
 const format = (value: number) => `${numbers.format(Math.round(value))} ${CURRENCY}`;
 const picture = (id: SymbolId) => `${import.meta.env.BASE_URL}spine/${SYMBOLS[id].folder}/static.webp`;
 
-const paying = computed(() =>
-	(Object.entries(LINE_PAYS) as [SymbolId, Record<3 | 4 | 5, number>][]).map(([id, pays]) => ({ id, pays })),
-);
+const paying = SYMBOL_IDS.flatMap((id) => {
+	const pays = LINE_PAYS[id];
+	return pays ? [{ id, pays }] : [];
+});
 
 const freeSpinsText = Object.values(FREE_SPINS_AWARD).join(', ');
 

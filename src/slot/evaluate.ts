@@ -1,5 +1,6 @@
 import { FREE_SPINS_AWARD, LINE_PAYS, PAYLINES, SCATTER_PAYS } from '../constants/paytable';
 import type { SymbolId } from '../constants/symbols';
+import { at } from '../utils/at';
 
 export interface Cell {
 	column: number;
@@ -14,6 +15,12 @@ export interface LineWin {
 	cells: Cell[];
 }
 
+export interface LineHit {
+	symbol: SymbolId;
+	count: number;
+	multiplier: number;
+}
+
 export interface SpinOutcome {
 	columns: SymbolId[][];
 	lines: LineWin[];
@@ -23,32 +30,38 @@ export interface SpinOutcome {
 	total: number;
 }
 
-const pay = (symbol: SymbolId, count: number) => (count >= 3 ? (LINE_PAYS[symbol]?.[count as 3 | 4 | 5] ?? 0) : 0);
+const isPayingCount = (count: number): count is 3 | 4 | 5 => count === 3 || count === 4 || count === 5;
 
-function evaluateLine(symbols: SymbolId[]) {
-	let wildRun = 0;
-	while (wildRun < symbols.length && symbols[wildRun] === 'wild') wildRun++;
+const pay = (symbol: SymbolId, count: number) => (isPayingCount(count) ? (LINE_PAYS[symbol]?.[count] ?? 0) : 0);
 
-	const target = symbols.find((id) => id !== 'wild');
+const runOf = (symbols: SymbolId[], matches: (id: SymbolId) => boolean) => {
 	let run = 0;
-	if (target && target !== 'scatter') {
-		while (run < symbols.length && (symbols[run] === target || symbols[run] === 'wild')) run++;
-	}
+	while (run < symbols.length && matches(at(symbols, run))) run++;
+	return run;
+};
 
-	const wildPay = pay('wild', wildRun);
-	const targetPay = target && target !== 'scatter' ? pay(target, run) : 0;
-	if (wildPay === 0 && targetPay === 0) return null;
-	return wildPay >= targetPay
-		? { symbol: 'wild' as SymbolId, count: wildRun, multiplier: wildPay }
-		: { symbol: target as SymbolId, count: run, multiplier: targetPay };
+export function evaluateLine(symbols: SymbolId[]): LineHit | null {
+	const wildRun = runOf(symbols, (id) => id === 'wild');
+	let best: LineHit = { symbol: 'wild', count: wildRun, multiplier: pay('wild', wildRun) };
+	const target = symbols.find((id) => id !== 'wild');
+	if (target && target !== 'scatter') {
+		const run = runOf(symbols, (id) => id === target || id === 'wild');
+		const multiplier = pay(target, run);
+		if (multiplier > best.multiplier) best = { symbol: target, count: run, multiplier };
+	}
+	return best.multiplier > 0 ? best : null;
 }
+
+export const scatterPay = (count: number) => SCATTER_PAYS[Math.min(count, 5)] ?? 0;
+
+export const freeSpinsFor = (count: number) => FREE_SPINS_AWARD[Math.min(count, 5)] ?? 0;
 
 export function evaluate(columns: SymbolId[][], bet: number): SpinOutcome {
 	const lineBet = bet / PAYLINES.length;
 	const lines: LineWin[] = [];
 
 	PAYLINES.forEach((rows, line) => {
-		const symbols = rows.map((row, column) => columns[column][row]);
+		const symbols = rows.map((row, column) => at(at(columns, column), row));
 		const win = evaluateLine(symbols);
 		if (!win) return;
 		lines.push({
@@ -63,10 +76,9 @@ export function evaluate(columns: SymbolId[][], bet: number): SpinOutcome {
 	const scatters = columns.flatMap((column, columnIndex) =>
 		column.flatMap((id, row) => (id === 'scatter' ? [{ column: columnIndex, row }] : [])),
 	);
-	const scatterWin = (SCATTER_PAYS[Math.min(scatters.length, 5)] ?? 0) * bet;
+	const scatterWin = scatterPay(scatters.length) * bet;
 	const total = lines.reduce((sum, win) => sum + win.amount, 0) + scatterWin;
-
-	const freeSpins = FREE_SPINS_AWARD[Math.min(scatters.length, 5)] ?? 0;
+	const freeSpins = freeSpinsFor(scatters.length);
 
 	return { columns, lines, scatters, scatterWin, freeSpins, total };
 }

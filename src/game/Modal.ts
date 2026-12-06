@@ -74,6 +74,7 @@ export class Modal extends Container {
 	private readonly content = new Container();
 	private readonly value = new Container({ label: 'value' });
 	private readonly texts: Text[] = [];
+	private readonly main: Text;
 	private readonly moving: Moving[] = [];
 	private loops: gsap.core.Animation[] = [];
 
@@ -95,7 +96,8 @@ export class Modal extends Container {
 			glow.filters = [new BlurFilter({ strength: GLOW.blur, quality: 4 })];
 			this.texts.push(glow);
 		}
-		this.texts.push(new Text({ text: '', anchor: 0.5, style: { ...look.text, fontSize: spec.value.fontSize } }));
+		this.main = new Text({ text: '', anchor: 0.5, style: { ...look.text, fontSize: spec.value.fontSize } });
+		this.texts.push(this.main);
 		for (const text of this.texts) text.style.fontSize = spec.value.fontSize;
 		this.value.addChild(...this.texts);
 		this.value.position.set(spec.value.x, spec.value.y);
@@ -199,8 +201,7 @@ export class Modal extends Container {
 
 	private write(text: string) {
 		for (const item of this.texts) item.text = text;
-		const main = this.texts[this.texts.length - 1];
-		this.value.scale.set(Math.min(1, this.spec.value.maxWidth / main.width));
+		this.value.scale.set(Math.min(1, this.spec.value.maxWidth / this.main.width));
 	}
 
 	show({ value, format, countUp = false, hold = MODAL_TIMING.hold }: ModalContent) {

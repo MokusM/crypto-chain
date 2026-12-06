@@ -55,14 +55,14 @@ import BuyDialog from './components/BuyDialog.vue';
 import PaytableDialog from './components/PaytableDialog.vue';
 import RestartDialog from './components/RestartDialog.vue';
 import { sound } from './audio/Sound';
-import { BETS, START_BALANCE, START_BET_INDEX } from './constants/hud';
+import { BETS, START_BALANCE, START_BET, START_BET_INDEX } from './constants/hud';
 import { BUY_FREE_SPINS } from './constants/paytable';
 import type { StageLayout } from './game/createGame';
 
 const stage = useTemplateRef('stage');
 const layout = ref<StageLayout>();
 const betIndex = ref(START_BET_INDEX);
-const bet = computed(() => BETS[betIndex.value]);
+const bet = computed(() => BETS[betIndex.value] ?? START_BET);
 const buyPrice = computed(() => bet.value * BUY_FREE_SPINS.price);
 const balance = ref(START_BALANCE);
 const ready = ref(false);

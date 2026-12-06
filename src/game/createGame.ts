@@ -59,7 +59,7 @@ export interface GameEvents {
 
 const readSeed = () => {
 	const fromUrl = Number(new URLSearchParams(location.search).get('seed'));
-	return Number.isFinite(fromUrl) && fromUrl > 0 ? fromUrl : crypto.getRandomValues(new Uint32Array(1))[0];
+	return Number.isFinite(fromUrl) && fromUrl > 0 ? fromUrl : (crypto.getRandomValues(new Uint32Array(1))[0] ?? 1);
 };
 
 const winningCells = (result: SpinOutcome) => [
@@ -86,7 +86,10 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	const foreground = new Container({ label: 'foreground' });
 	const buyButton = new BuyButton();
 	const look = new BonusLook();
-	const reels = new Reels(START_GRID);
+	const reels = new Reels(START_GRID, {
+		onStop: (column) => sound.reelStop(column),
+		onScatter: () => sound.scatter(),
+	});
 	const counter = new WinCounter();
 	const freeSpinsCounter = new FreeSpinsCounter();
 	const modalLayer = new Container<Modal>({ label: 'modals' });
@@ -98,8 +101,6 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		sound.click();
 		events.onBuy();
 	});
-	reels.on('reel-stop', (column: number) => sound.reelStop(column));
-	reels.on('scatter', () => sound.scatter());
 
 	const scenes: Partial<Record<SceneMode, BuiltScene>> = {};
 	let spec: SceneSpec | undefined;

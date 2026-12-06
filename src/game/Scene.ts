@@ -1,6 +1,7 @@
 import { Assets, Container, FillGradient, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
 import type { Layer } from '../constants/layout';
 import type { SceneSpec } from '../constants/scenes';
+import { at } from '../utils/at';
 import { createLayer } from './createLayer';
 import { createRoomLight } from './Room';
 
@@ -53,9 +54,12 @@ export function buildScene(spec: SceneSpec): BuiltScene {
 	bonus.addChild(...spec.bonus.map(createLayer));
 
 	if (spec.extendTop) {
-		const [room] = spec.backdrop.filter((item): item is Layer => typeof item !== 'string');
+		const room = at(
+			spec.backdrop.filter((item): item is Layer => typeof item !== 'string'),
+			0,
+		);
 		extendTop(room).forEach((child, index) => backdrop.addChildAt(child, index));
-		extendTop(spec.bonus[0]).forEach((child, index) => bonus.addChildAt(child, index));
+		extendTop(at(spec.bonus, 0)).forEach((child, index) => bonus.addChildAt(child, index));
 		buyIndex += 2;
 	}
 

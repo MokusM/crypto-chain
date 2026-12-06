@@ -7,109 +7,124 @@ interface ToneOptions {
 	attack?: number;
 }
 
+interface Output {
+	context: AudioContext;
+	master: GainNode;
+	noise: AudioBuffer;
+}
+
+const createNoise = (context: AudioContext) => {
+	const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+	const data = buffer.getChannelData(0);
+	for (let index = 0; index < data.length; index++) data[index] = Math.random() * 2 - 1;
+	return buffer;
+};
+
+const createOutput = (): Output => {
+	const context = new AudioContext();
+	const master = context.createGain();
+	master.gain.value = SOUND.master;
+	master.connect(context.destination);
+	return { context, master, noise: createNoise(context) };
+};
+
 class Sound {
-	private context?: AudioContext;
-	private master?: GainNode;
-	private noiseBuffer?: AudioBuffer;
+	private output?: Output;
 	private enabled = false;
 
 	setEnabled(enabled: boolean) {
 		this.enabled = enabled;
 		if (!enabled) return;
-		const context = this.ensure();
-		if (context.state === 'suspended') void context.resume();
+		this.output ??= createOutput();
+		if (this.output.context.state === 'suspended') void this.output.context.resume();
 	}
 
 	spinStart() {
-		const now = this.now();
-		if (now === null) return;
+		const output = this.live();
+		if (!output) return;
 		const { duration, from, to, gain } = SOUND.spin;
-		this.noise(now, duration, { from, to, gain });
+		this.noise(output, output.context.currentTime, duration, { from, to, gain });
 	}
 
 	reelStop(column: number) {
-		const now = this.now();
-		if (now === null) return;
+		const output = this.live();
+		if (!output) return;
+		const now = output.context.currentTime;
 		const { pitch, drop, step, duration, gain, click } = SOUND.reelStop;
-		this.tone(pitch + column * step, now, duration, { type: 'sine', gain, slideTo: drop + column * step });
-		this.noise(now, 0.03, { from: 3000, to: 5000, gain: click });
+		this.tone(output, pitch + column * step, now, duration, { type: 'sine', gain, slideTo: drop + column * step });
+		this.noise(output, now, 0.03, { from: 3000, to: 5000, gain: click });
 	}
 
 	scatter() {
-		const now = this.now();
-		if (now === null) return;
+		const output = this.live();
+		if (!output) return;
+		const now = output.context.currentTime;
 		const { notes, duration, gain } = SOUND.scatter;
-		notes.forEach((note, index) => this.tone(note, now + index * 0.09, duration, { type: 'triangle', gain }));
+		notes.forEach((note, index) =>
+			this.tone(output, note, now + index * 0.09, duration, { type: 'triangle', gain }),
+		);
 	}
 
 	win(multiplier: number) {
-		const now = this.now();
-		if (now === null) return;
+		const output = this.live();
+		if (!output) return;
+		const now = output.context.currentTime;
 		const { notes, gap, duration, gain } = SOUND.win;
 		const count = Math.min(notes.length, 2 + Math.floor(Math.log2(1 + multiplier * 2)));
 		notes
 			.slice(0, count)
-			.forEach((note, index) => this.tone(note, now + index * gap, duration, { type: 'triangle', gain }));
+			.forEach((note, index) => this.tone(output, note, now + index * gap, duration, { type: 'triangle', gain }));
 	}
 
 	bigWin() {
-		const now = this.now();
-		if (now === null) return;
+		const output = this.live();
+		if (!output) return;
+		const now = output.context.currentTime;
 		const { chords, step, hold, gain } = SOUND.bigWin;
 		chords.forEach((chord, index) => {
 			const start = now + index * step;
 			const length = index === chords.length - 1 ? hold : step * 1.4;
 			for (const note of chord) {
-				this.tone(note, start, length, { type: 'sawtooth', gain, attack: 0.02 });
-				this.tone(note * 2, start, length, { type: 'triangle', gain: gain * 0.6 });
+				this.tone(output, note, start, length, { type: 'sawtooth', gain, attack: 0.02 });
+				this.tone(output, note * 2, start, length, { type: 'triangle', gain: gain * 0.6 });
 			}
 		});
 	}
 
 	freeSpins() {
-		const now = this.now();
-		if (now === null) return;
+		const output = this.live();
+		if (!output) return;
+		const now = output.context.currentTime;
 		const { from, to, duration, notes, gain } = SOUND.freeSpins;
-		this.tone(from, now, duration, { type: 'sawtooth', gain: gain * 0.7, slideTo: to, attack: 0.05 });
+		this.tone(output, from, now, duration, { type: 'sawtooth', gain: gain * 0.7, slideTo: to, attack: 0.05 });
 		notes.forEach((note, index) =>
-			this.tone(note, now + duration * 0.6 + index * 0.08, 0.35, { type: 'triangle', gain }),
+			this.tone(output, note, now + duration * 0.6 + index * 0.08, 0.35, { type: 'triangle', gain }),
 		);
 	}
 
 	click() {
-		const now = this.now();
-		if (now === null) return;
+		const output = this.live();
+		if (!output) return;
 		const { pitch, duration, gain } = SOUND.click;
-		this.tone(pitch, now, duration, { type: 'square', gain });
+		this.tone(output, pitch, output.context.currentTime, duration, { type: 'square', gain });
 	}
 
-	private ensure() {
-		if (!this.context) {
-			this.context = new AudioContext();
-			this.master = this.context.createGain();
-			this.master.gain.value = SOUND.master;
-			this.master.connect(this.context.destination);
-		}
-		return this.context;
+	private live() {
+		if (!this.enabled || !this.output || this.output.context.state !== 'running') return null;
+		return this.output;
 	}
 
-	private now() {
-		if (!this.enabled || !this.context || this.context.state !== 'running') return null;
-		return this.context.currentTime;
-	}
-
-	private envelope(start: number, duration: number, gain: number, attack = 0.005) {
-		const context = this.context!;
+	private envelope({ context, master }: Output, start: number, duration: number, gain: number, attack = 0.005) {
 		const node = context.createGain();
 		node.gain.setValueAtTime(0, start);
 		node.gain.linearRampToValueAtTime(gain, start + attack);
 		node.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-		node.connect(this.master!);
+		node.connect(master);
 		return node;
 	}
 
-	private tone(frequency: number, start: number, duration: number, options: ToneOptions) {
-		const context = this.context!;
+	private tone(output: Output, frequency: number, start: number, duration: number, options: ToneOptions) {
+		const { context } = output;
 		const oscillator = context.createOscillator();
 		oscillator.type = options.type ?? 'sine';
 		oscillator.frequency.setValueAtTime(frequency, start);
@@ -117,31 +132,28 @@ class Sound {
 		const filter = context.createBiquadFilter();
 		filter.type = 'lowpass';
 		filter.frequency.value = oscillator.type === 'sawtooth' ? 2400 : 8000;
-		oscillator.connect(filter).connect(this.envelope(start, duration, options.gain, options.attack));
+		oscillator.connect(filter).connect(this.envelope(output, start, duration, options.gain, options.attack));
 		oscillator.start(start);
 		oscillator.stop(start + duration + 0.05);
 	}
 
-	private noise(start: number, duration: number, { from, to, gain }: { from: number; to: number; gain: number }) {
-		const context = this.context!;
-		this.noiseBuffer ??= this.createNoise(context);
+	private noise(
+		output: Output,
+		start: number,
+		duration: number,
+		{ from, to, gain }: { from: number; to: number; gain: number },
+	) {
+		const { context } = output;
 		const source = context.createBufferSource();
-		source.buffer = this.noiseBuffer;
+		source.buffer = output.noise;
 		const filter = context.createBiquadFilter();
 		filter.type = 'bandpass';
 		filter.Q.value = 1.2;
 		filter.frequency.setValueAtTime(from, start);
 		filter.frequency.exponentialRampToValueAtTime(to, start + duration);
-		source.connect(filter).connect(this.envelope(start, duration, gain, duration * 0.3));
+		source.connect(filter).connect(this.envelope(output, start, duration, gain, duration * 0.3));
 		source.start(start);
 		source.stop(start + duration + 0.05);
-	}
-
-	private createNoise(context: AudioContext) {
-		const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
-		const data = buffer.getChannelData(0);
-		for (let index = 0; index < data.length; index++) data[index] = Math.random() * 2 - 1;
-		return buffer;
 	}
 }
 

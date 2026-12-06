@@ -9,7 +9,7 @@ export class SymbolView extends Container {
 	id: SymbolId;
 	private readonly picture: Sprite;
 	private readonly animations = new Map<SymbolId, Spine>();
-	private animation!: Spine;
+	private animation: Spine;
 
 	constructor(id: SymbolId) {
 		super({ label: 'symbol' });
@@ -17,6 +17,7 @@ export class SymbolView extends Container {
 		this.picture = new Sprite({ anchor: 0.5 });
 		this.scale.set(REELS.symbolScale);
 		this.hitArea = new Rectangle(-REELS.cellWidth / 2, -REELS.cellHeight / 2, REELS.cellWidth, REELS.cellHeight);
+		this.animation = this.animationFor(id);
 		this.addChild(this.picture);
 		this.setSymbol(id);
 	}
@@ -25,14 +26,9 @@ export class SymbolView extends Container {
 		this.id = id;
 		this.label = id;
 		this.picture.texture = Texture.from(pictureKey(id));
-		if (this.animation) this.removeChild(this.animation);
-		let animation = this.animations.get(id);
-		if (!animation) {
-			animation = Spine.from({ skeleton: skeletonKey(id), atlas: atlasKey(id) });
-			this.animations.set(id, animation);
-		}
-		this.animation = animation;
-		this.addChild(animation);
+		this.removeChild(this.animation);
+		this.animation = this.animationFor(id);
+		this.addChild(this.animation);
 		this.rest();
 	}
 
@@ -47,6 +43,15 @@ export class SymbolView extends Container {
 
 	dim(dimmed: boolean) {
 		gsap.to(this, { alpha: dimmed ? 0.35 : 1, duration: 0.25, overwrite: true });
+	}
+
+	private animationFor(id: SymbolId) {
+		let animation = this.animations.get(id);
+		if (!animation) {
+			animation = Spine.from({ skeleton: skeletonKey(id), atlas: atlasKey(id) });
+			this.animations.set(id, animation);
+		}
+		return animation;
 	}
 
 	private has(name: string) {
