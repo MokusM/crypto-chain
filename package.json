@@ -11,6 +11,7 @@
 		"format": "prettier --write .",
 		"simulate": "tsx scripts/simulate.ts",
 		"rtp": "tsx scripts/rtp.ts",
+		"test": "vitest run",
 		"figma:cache": "node scripts/figma-cache.mjs",
 		"figma:art": "node scripts/export-figma-art.mjs"
 	},
@@ -36,6 +37,7 @@
 		"tsx": "^4.23.15",
 		"typescript": "^6.0.3",
 		"vite": "^8.4.0",
+		"vitest": "^5.1.2",
 		"vue-tsc": "^3.3.14"
 	}
 }
