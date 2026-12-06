@@ -1,5 +1,5 @@
 <template>
-	<div class="hud" :class="{ 'hud--dimmed': dimmed }" :style="style">
+	<div class="hud" data-hud :class="{ 'hud--dimmed': dimmed }" :style="style">
 		<div class="hud__menu">
 			<button
 				class="hud__small"

@@ -1,6 +1,7 @@
 <template>
 	<div
 		class="mobile-hud"
+		data-hud
 		:class="{ 'mobile-hud--dimmed': dimmed, 'mobile-hud--side': layout.side }"
 		:style="style"
 	>

@@ -47,7 +47,7 @@
 
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue';
-import { onKeyStroke } from '@vueuse/core';
+import { onKeyStroke, useEventListener } from '@vueuse/core';
 import GameStage from './components/GameStage.vue';
 import GameHud from './components/GameHud.vue';
 import MobileHud from './components/MobileHud.vue';
@@ -137,6 +137,12 @@ function restart() {
 	balance.value = START_BALANCE;
 	betIndex.value = START_BET_INDEX;
 }
+
+useEventListener(document, 'click', (event) => {
+	if (event.detail === 0 || !(event.target instanceof Element)) return;
+	const button = event.target.closest<HTMLButtonElement>('[data-hud] button');
+	button?.blur();
+});
 
 onKeyStroke([' ', 'Enter'], (event) => {
 	if (event.target instanceof HTMLButtonElement || event.repeat) return;
