@@ -2,7 +2,7 @@ import { Application, Container } from 'pixi.js';
 import { COMPACT_HUD, DESIGN, EDGE_MARGIN, SIDE_COLUMN_RIGHT } from '../constants/layout';
 import { BIG_WIN_MODAL, FREE_SPINS_MODAL, MOBILE_MODAL_FRAME, TOTAL_WIN_MODAL } from '../constants/modals';
 import { BIG_WIN, BUY_FREE_SPINS } from '../constants/paytable';
-import { SCENES, sceneFor, type SceneMode, type SceneSpec } from '../constants/scenes';
+import { SCENES, sceneFor, type Box, type SceneMode, type SceneSpec } from '../constants/scenes';
 import { START_GRID } from '../constants/symbols';
 import { CALM_SPIN, MODAL_TIMING, NORMAL_SPIN, TURBO_SPIN } from '../constants/timing';
 import type { SpinOutcome } from '../slot/evaluate';
@@ -42,6 +42,7 @@ export interface StageLayout {
 	hudTop: number;
 	hudWidth: number;
 	modal: { left: number; top: number; scale: number };
+	buy: Box;
 	side: SideHud | null;
 }
 
@@ -212,6 +213,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 					}
 				: { left: x, top: y, scale },
 			side,
+			buy: buyButton.screenArea(),
 		});
 	};
 

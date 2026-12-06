@@ -61,6 +61,13 @@ export class BuyButton extends Container {
 		this.visible = visible;
 	}
 
+	screenArea(): Box {
+		const { x, y, width, height } = this.area;
+		const start = this.toGlobal({ x, y });
+		const end = this.toGlobal({ x: x + width, y: y + height });
+		return { x: start.x, y: start.y, width: end.x - start.x, height: end.y - start.y };
+	}
+
 	private slotBounds(name: string, scale: number) {
 		const skeleton = this.animation.skeleton;
 		const slot = skeleton.findSlot(name);

@@ -7,6 +7,15 @@
 		@modal="modal = $event"
 		@ready="ready = true"
 	/>
+	<button
+		v-if="layout && freeSpinsLeft === null"
+		class="buy-key"
+		type="button"
+		aria-label="Buy free spins"
+		:disabled="spinning || !ready"
+		:style="buyKey"
+		@click="openBuy"
+	/>
 	<component
 		:is="layout.mode === 'mobile' || layout.side ? MobileHud : GameHud"
 		v-if="layout"
@@ -43,10 +52,11 @@
 	/>
 	<PaytableDialog v-if="paytable" :bet="bet" @close="paytable = false" />
 	<RestartDialog v-if="restarting" @cancel="restarting = false" @confirm="restart" />
+	<p class="announcer" aria-live="polite">{{ announcement }}</p>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { onKeyStroke, useEventListener } from '@vueuse/core';
 import GameStage from './components/GameStage.vue';
 import GameHud from './components/GameHud.vue';
@@ -55,7 +65,7 @@ import BuyDialog from './components/BuyDialog.vue';
 import PaytableDialog from './components/PaytableDialog.vue';
 import RestartDialog from './components/RestartDialog.vue';
 import { sound } from './audio/Sound';
-import { BETS, START_BALANCE, START_BET, START_BET_INDEX } from './constants/hud';
+import { BETS, CURRENCY, START_BALANCE, START_BET, START_BET_INDEX } from './constants/hud';
 import { BUY_FREE_SPINS } from './constants/paytable';
 import type { StageLayout } from './game/createGame';
 
@@ -75,6 +85,22 @@ const paytable = ref(false);
 const restarting = ref(false);
 const freeSpinsLeft = ref<number | null>(null);
 const modal = ref(false);
+const announcement = ref('');
+
+const numbers = new Intl.NumberFormat('en-US');
+
+const buyKey = computed(() => {
+	const area = layout.value?.buy;
+	return area
+		? { left: `${area.x}px`, top: `${area.y}px`, width: `${area.width}px`, height: `${area.height}px` }
+		: undefined;
+});
+
+async function announce(win: number) {
+	announcement.value = '';
+	await nextTick();
+	if (win > 0) announcement.value = `Win: ${numbers.format(win)} ${CURRENCY}`;
+}
 
 const blocked = computed(() => !ready.value || buying.value || paytable.value || restarting.value);
 
@@ -91,6 +117,7 @@ async function play(stake: number, round: () => Promise<{ win: number; bonus: nu
 	try {
 		const result = await round();
 		balance.value += result ? result.win + result.bonus : stake;
+		if (result) void announce(result.win + result.bonus);
 	} catch (error) {
 		console.error(error);
 		balance.value += stake;
@@ -150,3 +177,30 @@ onKeyStroke([' ', 'Enter'], (event) => {
 	spin();
 });
 </script>
+
+<style scoped lang="scss">
+.buy-key {
+	position: fixed;
+	z-index: 1;
+	padding: 0;
+	border: 0;
+	border-radius: 16px;
+	background: none;
+	pointer-events: none;
+
+	&:focus-visible {
+		outline: 3px solid #ff9500;
+		outline-offset: 4px;
+	}
+}
+
+.announcer {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+</style>
