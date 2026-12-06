@@ -32,11 +32,29 @@ class Sound {
 	private output?: Output;
 	private enabled = false;
 
+	constructor() {
+		const resume = () => this.resume();
+		document.addEventListener('visibilitychange', () => {
+			if (!document.hidden) resume();
+		});
+		window.addEventListener('pointerdown', resume, true);
+		window.addEventListener('keydown', resume, true);
+	}
+
 	setEnabled(enabled: boolean) {
 		this.enabled = enabled;
 		if (!enabled) return;
-		this.output ??= createOutput();
-		if (this.output.context.state === 'suspended') void this.output.context.resume();
+		if (!this.output) {
+			this.output = createOutput();
+			this.output.context.addEventListener('statechange', () => this.resume());
+		}
+		this.resume();
+	}
+
+	private resume() {
+		const context = this.output?.context;
+		if (!this.enabled || !context || context.state === 'running' || context.state === 'closed') return;
+		context.resume().catch(() => undefined);
 	}
 
 	spinStart() {
