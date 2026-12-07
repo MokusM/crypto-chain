@@ -136,6 +136,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { COMPACT_HUD } from '../constants/layout';
 import { useHud } from '../composables/useHud';
 import { money } from '../utils/format';
 import AutoplayMenu from './AutoplayMenu.vue';
@@ -158,6 +159,8 @@ const style = computed(() => {
 			transform: `scale(${side.scale})`,
 			'--side-left': `${side.left}px`,
 			'--side-column': `${side.column}px`,
+			'--side-limit': `${side.width - COMPACT_HUD.edge}px`,
+			'--hud-scale': side.scale,
 		};
 	}
 	return {
@@ -165,6 +168,7 @@ const style = computed(() => {
 		top: `${props.layout.hudTop}px`,
 		width: `${props.layout.hudWidth}px`,
 		transform: `scale(${props.layout.scale})`,
+		'--hud-scale': props.layout.scale,
 	};
 });
 </script>
@@ -175,6 +179,10 @@ $green: #4cd964;
 $grey: #d9d9d9;
 
 .mobile-hud {
+	--safe-left: calc(env(safe-area-inset-left) / var(--hud-scale));
+	--safe-right: calc(env(safe-area-inset-right) / var(--hud-scale));
+	--safe-bottom: calc(env(safe-area-inset-bottom) / var(--hud-scale));
+
 	position: fixed;
 	left: 0;
 	height: 304px;
@@ -386,7 +394,7 @@ $grey: #d9d9d9;
 
 	&__text {
 		position: absolute;
-		top: 251px;
+		top: min(251px, 272px - var(--safe-bottom));
 		margin: 0;
 		font-size: 32px;
 		font-weight: 400;
@@ -415,6 +423,9 @@ $grey: #d9d9d9;
 	}
 
 	&--side {
+		--left: max(var(--side-left), var(--safe-left));
+		--column: min(var(--side-column), var(--side-limit) - var(--safe-right));
+
 		background: linear-gradient(rgb(0 0 0 / 0%) calc(100% - 96px), rgb(0 0 0 / 80%));
 		pointer-events: none;
 
@@ -430,16 +441,16 @@ $grey: #d9d9d9;
 		}
 
 		.mobile-hud__round {
-			left: calc(var(--side-column) - 40px);
+			left: calc(var(--column) - 40px);
 
 			&--menu {
 				top: 24px;
-				left: calc(var(--side-left) + 24px);
+				left: calc(var(--left) + 24px);
 			}
 
 			&--bet {
 				top: 24px;
-				left: calc(var(--side-left) + 124px);
+				left: calc(var(--left) + 124px);
 			}
 
 			&--turbo {
@@ -453,25 +464,25 @@ $grey: #d9d9d9;
 
 		.mobile-hud__spin {
 			top: calc(50% - 98px);
-			left: calc(var(--side-column) - 98px);
+			left: calc(var(--column) - 98px);
 		}
 
 		.mobile-hud__popover {
 			top: 116px;
 			bottom: auto;
-			left: calc(var(--side-left) + 20px);
+			left: calc(var(--left) + 20px);
 		}
 
 		.mobile-hud__autoplay {
 			top: calc(50% - 114px);
 			bottom: auto;
 			left: auto;
-			right: calc(100% - var(--side-column) + 114px);
+			right: calc(100% - var(--column) + 114px);
 		}
 
 		.mobile-hud__text {
 			top: auto;
-			bottom: 20px;
+			bottom: calc(20px + var(--safe-bottom));
 			font-size: 26px;
 
 			&--bet {
