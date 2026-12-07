@@ -6,7 +6,12 @@
 		:style="style"
 	>
 		<div class="mobile-hud__center">
-			<div v-if="panel === 'menu'" id="mobile-hud-menu" class="mobile-hud__popover mobile-hud__popover--menu">
+			<div
+				v-if="panel === 'menu'"
+				id="mobile-hud-menu"
+				class="mobile-hud__popover mobile-hud__popover--menu"
+				data-hud-panel
+			>
 				<button
 					class="mobile-hud__small"
 					type="button"
@@ -29,7 +34,12 @@
 				</button>
 			</div>
 
-			<div v-if="panel === 'bet'" id="mobile-hud-bet" class="mobile-hud__popover mobile-hud__popover--bet">
+			<div
+				v-if="panel === 'bet'"
+				id="mobile-hud-bet"
+				class="mobile-hud__popover mobile-hud__popover--bet"
+				data-hud-panel
+			>
 				<button
 					class="mobile-hud__step mobile-hud__step--down"
 					type="button"
@@ -91,7 +101,13 @@
 			>
 				<HudIcon name="turbo" />
 			</button>
-			<AutoplayMenu v-if="panel === 'auto'" id="mobile-hud-autoplay" class="mobile-hud__autoplay" @pick="pick" />
+			<AutoplayMenu
+				v-if="panel === 'auto'"
+				id="mobile-hud-autoplay"
+				class="mobile-hud__autoplay"
+				data-hud-panel
+				@pick="pickAutoplay"
+			/>
 			<button
 				class="mobile-hud__round mobile-hud__round--auto"
 				:class="{ 'mobile-hud__round--running': autoplayLeft > 0 }"
@@ -114,81 +130,22 @@
 			</p>
 		</div>
 
-		<p class="mobile-hud__status" aria-live="polite">
-			{{ freeSpinsLeft === null ? '' : `Free spins left: ${freeSpinsLeft}` }}
-		</p>
+		<p class="mobile-hud__status" aria-live="polite">{{ statusText }}</p>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import type { StageLayout } from '../game/createLayout';
+import { computed } from 'vue';
+import { useHud } from '../composables/useHud';
 import { money } from '../utils/format';
 import AutoplayMenu from './AutoplayMenu.vue';
 import HudIcon from './HudIcon.vue';
+import type { HudEmit, HudProps } from './hud';
 
-const props = defineProps<{
-	layout: StageLayout;
-	bet: number;
-	balance: number;
-	canLower: boolean;
-	canRaise: boolean;
-	spinning: boolean;
-	canSpin: boolean;
-	turbo: boolean;
-	muted: boolean;
-	autoplayLeft: number;
-	freeSpinsLeft: number | null;
-	dimmed: boolean;
-}>();
+const props = defineProps<HudProps>();
+const emit = defineEmits<HudEmit>();
 
-const emit = defineEmits<{
-	spin: [];
-	'bet-down': [];
-	'bet-up': [];
-	'toggle-turbo': [];
-	'toggle-sound': [];
-	home: [];
-	info: [];
-	autoplay: [count: number];
-	'stop-autoplay': [];
-}>();
-
-type Panel = 'menu' | 'bet' | 'auto';
-
-const panel = ref<Panel | null>(null);
-
-const toggle = (name: Panel) => {
-	panel.value = panel.value === name ? null : name;
-};
-
-const choose = (action: 'home' | 'info') => {
-	panel.value = null;
-	if (action === 'home') emit('home');
-	else emit('info');
-};
-
-const toggleAutoplay = () => {
-	if (props.autoplayLeft > 0) emit('stop-autoplay');
-	else toggle('auto');
-};
-
-const pick = (count: number) => {
-	panel.value = null;
-	emit('autoplay', count);
-};
-
-const spin = () => {
-	panel.value = null;
-	emit('spin');
-};
-
-watch(
-	() => props.spinning,
-	(spinning) => {
-		if (spinning) panel.value = null;
-	},
-);
+const { panel, toggle, statusText, spin, choose, toggleAutoplay, pickAutoplay } = useHud<'menu' | 'bet'>(props, emit);
 
 const style = computed(() => {
 	const { side } = props.layout;

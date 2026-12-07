@@ -49,7 +49,7 @@
 				type="button"
 				aria-label="Spin"
 				:disabled="spinning || !canSpin"
-				@click="emit('spin')"
+				@click="spin"
 			>
 				<HudIcon name="spin" />
 			</button>
@@ -62,14 +62,20 @@
 			>
 				<HudIcon name="turbo" />
 			</button>
-			<AutoplayMenu v-if="choosing" id="hud-autoplay" class="hud__autoplay" @pick="pick" />
+			<AutoplayMenu
+				v-if="panel === 'auto'"
+				id="hud-autoplay"
+				class="hud__autoplay"
+				data-hud-panel
+				@pick="pickAutoplay"
+			/>
 			<button
 				class="hud__round hud__round--auto"
 				:class="{ 'hud__round--running': autoplayLeft > 0 }"
 				type="button"
 				:aria-label="autoplayLeft > 0 ? `Stop autoplay, ${autoplayLeft} spins left` : 'Autoplay'"
 				aria-controls="hud-autoplay"
-				:aria-expanded="choosing"
+				:aria-expanded="panel === 'auto'"
 				:disabled="autoplayLeft === 0 && (spinning || !canSpin)"
 				@click="toggleAutoplay"
 			>
@@ -78,9 +84,7 @@
 			</button>
 		</div>
 
-		<p class="hud__status" aria-live="polite">
-			{{ freeSpinsLeft === null ? '' : `Free spins left: ${freeSpinsLeft}` }}
-		</p>
+		<p class="hud__status" aria-live="polite">{{ statusText }}</p>
 
 		<p class="hud__balance">
 			Balance: <strong>{{ money(balance) }}</strong>
@@ -89,50 +93,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import type { StageLayout } from '../game/createLayout';
+import { computed } from 'vue';
+import { useHud } from '../composables/useHud';
 import { money } from '../utils/format';
 import AutoplayMenu from './AutoplayMenu.vue';
 import HudIcon from './HudIcon.vue';
+import type { HudEmit, HudProps } from './hud';
 
-const props = defineProps<{
-	layout: StageLayout;
-	bet: number;
-	balance: number;
-	canLower: boolean;
-	canRaise: boolean;
-	spinning: boolean;
-	canSpin: boolean;
-	turbo: boolean;
-	muted: boolean;
-	autoplayLeft: number;
-	freeSpinsLeft: number | null;
-	dimmed: boolean;
-}>();
+const props = defineProps<HudProps>();
+const emit = defineEmits<HudEmit>();
 
-const emit = defineEmits<{
-	spin: [];
-	'bet-down': [];
-	'bet-up': [];
-	'toggle-turbo': [];
-	'toggle-sound': [];
-	home: [];
-	info: [];
-	autoplay: [count: number];
-	'stop-autoplay': [];
-}>();
-
-const choosing = ref(false);
-
-const toggleAutoplay = () => {
-	if (props.autoplayLeft > 0) emit('stop-autoplay');
-	else choosing.value = !choosing.value;
-};
-
-const pick = (count: number) => {
-	choosing.value = false;
-	emit('autoplay', count);
-};
+const { panel, statusText, spin, toggleAutoplay, pickAutoplay } = useHud(props, emit);
 
 const style = computed(() => ({
 	left: `${props.layout.hudLeft}px`,
