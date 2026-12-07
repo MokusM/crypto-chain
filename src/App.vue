@@ -1,18 +1,11 @@
 <template>
-	<GameStage
-		ref="stage"
-		@layout="layout = $event"
-		@buy="openBuy"
-		@free-spins="freeSpinsLeft = $event"
-		@modal="modal = $event"
-		@ready="ready = true"
-	/>
+	<GameStage ref="stage" @layout="layout = $event" @round="round = $event" />
 	<button
 		v-if="layout && freeSpinsLeft === null"
 		class="buy-key"
 		type="button"
 		aria-label="Buy free spins"
-		:disabled="spinning || !ready"
+		:disabled="!idle"
 		:style="buyKey"
 		@click="openBuy"
 	/>
@@ -36,28 +29,27 @@
 		@spin="spin"
 		@toggle-turbo="turbo = !turbo"
 		@toggle-sound="muted = !muted"
-		@home="restarting = true"
-		@info="paytable = true"
+		@home="dialog = 'restart'"
+		@info="dialog = 'paytable'"
 		@autoplay="startAutoplay"
-		@stop-autoplay="autoplayLeft = 0"
+		@stop-autoplay="stopAutoplay"
 	/>
 	<BuyDialog
-		v-if="buying && layout"
+		v-if="round?.phase === 'buyDialog' && layout"
 		:spins="BUY_FREE_SPINS.spins"
 		:price="buyPrice"
 		:balance="balance"
 		:layout="layout"
-		@cancel="buying = false"
+		@cancel="stage?.cancelBuy()"
 		@confirm="buy"
 	/>
-	<PaytableDialog v-if="paytable" :bet="bet" @close="paytable = false" />
-	<RestartDialog v-if="restarting" @cancel="restarting = false" @confirm="restart" />
+	<PaytableDialog v-if="dialog === 'paytable'" :bet="bet" @close="dialog = null" />
+	<RestartDialog v-if="dialog === 'restart'" @cancel="dialog = null" @confirm="restart" />
 	<p class="announcer" aria-live="polite">{{ announcement }}</p>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
-import { onKeyStroke, useEventListener } from '@vueuse/core';
 import GameStage from './components/GameStage.vue';
 import GameHud from './components/GameHud.vue';
 import MobileHud from './components/MobileHud.vue';
@@ -65,28 +57,32 @@ import BuyDialog from './components/BuyDialog.vue';
 import PaytableDialog from './components/PaytableDialog.vue';
 import RestartDialog from './components/RestartDialog.vue';
 import { sound } from './audio/Sound';
+import { useAutoplay } from './composables/useAutoplay';
+import { useSpinKeys } from './composables/useSpinKeys';
 import { BETS, START_BALANCE, START_BET, START_BET_INDEX } from './constants/hud';
 import { BUY_FREE_SPINS } from './constants/paytable';
-import type { StageLayout } from './game/createGame';
+import type { RoundResult } from './game/createGame';
+import type { StageLayout } from './game/createLayout';
+import { isPlaying, showsModal, type RoundState } from './game/round';
 import { money } from './utils/format';
 
 const stage = useTemplateRef('stage');
 const layout = ref<StageLayout>();
+const round = ref<RoundState | null>(null);
 const betIndex = ref(START_BET_INDEX);
 const bet = computed(() => BETS[betIndex.value] ?? START_BET);
 const buyPrice = computed(() => bet.value * BUY_FREE_SPINS.price);
 const balance = ref(START_BALANCE);
-const ready = ref(false);
-const spinning = ref(false);
 const turbo = ref(false);
 const muted = ref(true);
-const autoplayLeft = ref(0);
-const buying = ref(false);
-const paytable = ref(false);
-const restarting = ref(false);
-const freeSpinsLeft = ref<number | null>(null);
-const modal = ref(false);
+const dialog = ref<'paytable' | 'restart' | null>(null);
 const announcement = ref('');
+
+const ready = computed(() => round.value !== null);
+const idle = computed(() => round.value?.phase === 'idle');
+const spinning = computed(() => !!round.value && isPlaying(round.value));
+const modal = computed(() => !!round.value && showsModal(round.value));
+const freeSpinsLeft = computed(() => round.value?.freeSpinsLeft ?? null);
 
 const buyKey = computed(() => {
 	const area = layout.value?.buy;
@@ -101,8 +97,6 @@ async function announce(win: number) {
 	if (win > 0) announcement.value = `Win: ${money(win)}`;
 }
 
-const blocked = computed(() => !ready.value || buying.value || paytable.value || restarting.value);
-
 watch(muted, (value) => sound.setEnabled(!value));
 
 function changeBet(step: number) {
@@ -110,71 +104,46 @@ function changeBet(step: number) {
 	betIndex.value = Math.min(Math.max(betIndex.value + step, 0), BETS.length - 1);
 }
 
-async function play(stake: number, round: () => Promise<{ win: number; bonus: number } | undefined> | undefined) {
-	spinning.value = true;
+async function play(stake: number, steps: () => Promise<RoundResult> | undefined) {
 	balance.value -= stake;
 	try {
-		const result = await round();
+		const result = await steps();
 		balance.value += result ? result.win + result.bonus : stake;
 		if (result) void announce(result.win + result.bonus);
 	} catch (error) {
 		console.error(error);
 		balance.value += stake;
-		autoplayLeft.value = 0;
-		freeSpinsLeft.value = null;
-	} finally {
-		spinning.value = false;
+		stopAutoplay();
 	}
 }
 
 function spin() {
-	if (spinning.value || blocked.value || !stage.value || balance.value < bet.value) return;
+	if (!idle.value || dialog.value || balance.value < bet.value) return;
 	const options = { bet: bet.value, turbo: turbo.value };
 	return play(bet.value, () => stage.value?.spin(options));
 }
 
-async function startAutoplay(count: number) {
-	if (spinning.value || autoplayLeft.value > 0) return;
-	autoplayLeft.value = count;
-	while (autoplayLeft.value > 0 && !blocked.value && balance.value >= bet.value) {
-		autoplayLeft.value--;
-		const round = spin();
-		if (!round) break;
-		await round;
-	}
-	autoplayLeft.value = 0;
-}
+const { left: autoplayLeft, start: startAutoplay, stop: stopAutoplay } = useAutoplay(spin);
 
 function openBuy() {
-	if (!spinning.value && !blocked.value) buying.value = true;
+	if (!dialog.value) stage.value?.openBuy();
 }
 
 function buy() {
-	buying.value = false;
-	if (spinning.value || !ready.value || !stage.value || balance.value < buyPrice.value) return;
+	if (balance.value < buyPrice.value) return stage.value?.cancelBuy();
 	const options = { bet: bet.value, turbo: turbo.value };
 	play(buyPrice.value, () => stage.value?.buyFreeSpins(options));
 }
 
 function restart() {
-	restarting.value = false;
+	dialog.value = null;
 	if (spinning.value) return;
-	autoplayLeft.value = 0;
+	stopAutoplay();
 	balance.value = START_BALANCE;
 	betIndex.value = START_BET_INDEX;
 }
 
-useEventListener(document, 'click', (event) => {
-	if (event.detail === 0 || !(event.target instanceof Element)) return;
-	const button = event.target.closest<HTMLButtonElement>('[data-hud] button');
-	button?.blur();
-});
-
-onKeyStroke([' ', 'Enter'], (event) => {
-	if (event.target instanceof HTMLButtonElement || event.repeat) return;
-	event.preventDefault();
-	spin();
-});
+useSpinKeys(spin);
 </script>
 
 <style scoped lang="scss">

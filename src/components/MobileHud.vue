@@ -122,7 +122,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import type { StageLayout } from '../game/createGame';
+import type { StageLayout } from '../game/createLayout';
 import { money } from '../utils/format';
 import AutoplayMenu from './AutoplayMenu.vue';
 import HudIcon from './HudIcon.vue';
@@ -157,7 +157,6 @@ const emit = defineEmits<{
 type Panel = 'menu' | 'bet' | 'auto';
 
 const panel = ref<Panel | null>(null);
-
 
 const toggle = (name: Panel) => {
 	panel.value = panel.value === name ? null : name;

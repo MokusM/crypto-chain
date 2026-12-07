@@ -67,7 +67,7 @@
 import { computed, onMounted, useTemplateRef } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
 import { BUY_MODAL, DESKTOP_MODAL_FRAME, MOBILE_MODAL_FRAME } from '../constants/modals';
-import type { StageLayout } from '../game/createGame';
+import type { StageLayout } from '../game/createLayout';
 import { useFocusTrap } from '../composables/useFocusTrap';
 import { money } from '../utils/format';
 

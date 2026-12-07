@@ -15,19 +15,18 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
-import { createGame, type SpinOptions, type StageLayout } from '../game/createGame';
+import { createGame, type Game, type SpinOptions } from '../game/createGame';
+import type { StageLayout } from '../game/createLayout';
+import type { RoundState } from '../game/round';
 
 const emit = defineEmits<{
 	layout: [layout: StageLayout];
-	buy: [];
-	'free-spins': [left: number | null];
-	modal: [open: boolean];
-	ready: [];
+	round: [state: RoundState];
 }>();
 
 const host = useTemplateRef<HTMLDivElement>('host');
 const status = ref<'loading' | 'ready' | 'failed'>('loading');
-let game: Awaited<ReturnType<typeof createGame>> | undefined;
+let game: Game | undefined;
 let unmounted = false;
 
 const reload = () => location.reload();
@@ -37,14 +36,12 @@ onMounted(async () => {
 	try {
 		const created = await createGame(host.value, {
 			onLayout: (layout) => emit('layout', layout),
-			onBuy: () => emit('buy'),
-			onFreeSpins: (left) => emit('free-spins', left),
-			onModal: (open) => emit('modal', open),
+			onRound: (state) => emit('round', state),
 		});
 		if (unmounted) return created.destroy();
 		game = created;
 		status.value = 'ready';
-		emit('ready');
+		emit('round', created.round());
 	} catch (error) {
 		console.error(error);
 		status.value = 'failed';
@@ -59,6 +56,8 @@ onBeforeUnmount(() => {
 defineExpose({
 	spin: (options: SpinOptions) => game?.spin(options),
 	buyFreeSpins: (options: SpinOptions) => game?.buyFreeSpins(options),
+	openBuy: () => game?.openBuy(),
+	cancelBuy: () => game?.cancelBuy(),
 });
 </script>
 

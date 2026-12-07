@@ -90,7 +90,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { StageLayout } from '../game/createGame';
+import type { StageLayout } from '../game/createLayout';
 import { money } from '../utils/format';
 import AutoplayMenu from './AutoplayMenu.vue';
 import HudIcon from './HudIcon.vue';
@@ -133,7 +133,6 @@ const pick = (count: number) => {
 	choosing.value = false;
 	emit('autoplay', count);
 };
-
 
 const style = computed(() => ({
 	left: `${props.layout.hudLeft}px`,
