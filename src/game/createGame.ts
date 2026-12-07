@@ -20,11 +20,6 @@ declare global {
 	var __PIXI_APP__: Application | undefined;
 }
 
-export interface SpinOptions {
-	bet: number;
-	turbo: boolean;
-}
-
 export interface RoundResult {
 	win: number;
 	bonus: number;
@@ -81,10 +76,9 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		if (openBuy()) sound.click();
 	});
 
-	const play = async (options: SpinOptions, steps: (bet: number) => Promise<RoundResult>) => {
-		turbo = options.turbo;
+	const play = async (steps: () => Promise<RoundResult>) => {
 		try {
-			const result = await steps(options.bet);
+			const result = await steps();
 			round.send({ type: 'done' });
 			return result;
 		} catch (error) {
@@ -93,8 +87,8 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		}
 	};
 
-	const spin = (options: SpinOptions) =>
-		play(options, async (bet) => {
+	const spin = (bet: number) =>
+		play(async () => {
 			round.send({ type: 'spin' });
 			const result = spinSlot(game.random, bet);
 			view.counter.hide();
@@ -104,8 +98,8 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 			return { win: result.total, bonus };
 		});
 
-	const buyFreeSpins = (options: SpinOptions) =>
-		play(options, async (bet) => {
+	const buyFreeSpins = (bet: number) =>
+		play(async () => {
 			view.counter.hide();
 			const bonus = await playBonus(game, BUY_FREE_SPINS.spins, bet);
 			return { win: 0, bonus };
@@ -119,6 +113,9 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		openBuy,
 		cancelBuy: () => {
 			if (round.can({ type: 'cancelBuy' })) round.send({ type: 'cancelBuy' });
+		},
+		setTurbo: (on: boolean) => {
+			turbo = on;
 		},
 		destroy: () => app.destroy(true, { children: true }),
 	};

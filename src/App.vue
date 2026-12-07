@@ -1,5 +1,5 @@
 <template>
-	<GameStage ref="stage" @layout="layout = $event" @round="round = $event" />
+	<GameStage ref="stage" :turbo="turbo" @layout="layout = $event" @round="round = $event" />
 	<button
 		v-if="layout && freeSpinsLeft === null"
 		class="buy-key"
@@ -119,8 +119,7 @@ async function play(stake: number, steps: () => Promise<RoundResult> | undefined
 
 function spin() {
 	if (!idle.value || dialog.value || balance.value < bet.value) return;
-	const options = { bet: bet.value, turbo: turbo.value };
-	return play(bet.value, () => stage.value?.spin(options));
+	return play(bet.value, () => stage.value?.spin(bet.value));
 }
 
 const { left: autoplayLeft, start: startAutoplay, stop: stopAutoplay } = useAutoplay(spin);
@@ -131,8 +130,7 @@ function openBuy() {
 
 function buy() {
 	if (balance.value < buyPrice.value) return stage.value?.cancelBuy();
-	const options = { bet: bet.value, turbo: turbo.value };
-	play(buyPrice.value, () => stage.value?.buyFreeSpins(options));
+	play(buyPrice.value, () => stage.value?.buyFreeSpins(bet.value));
 }
 
 function restart() {

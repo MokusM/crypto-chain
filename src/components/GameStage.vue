@@ -14,10 +14,12 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
-import { createGame, type Game, type SpinOptions } from '../game/createGame';
+import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { createGame, type Game } from '../game/createGame';
 import type { StageLayout } from '../game/createLayout';
 import type { RoundState } from '../game/round';
+
+const props = defineProps<{ turbo: boolean }>();
 
 const emit = defineEmits<{
 	layout: [layout: StageLayout];
@@ -40,6 +42,7 @@ onMounted(async () => {
 		});
 		if (unmounted) return created.destroy();
 		game = created;
+		game.setTurbo(props.turbo);
 		status.value = 'ready';
 		emit('round', created.round());
 	} catch (error) {
@@ -48,14 +51,19 @@ onMounted(async () => {
 	}
 });
 
+watch(
+	() => props.turbo,
+	(turbo) => game?.setTurbo(turbo),
+);
+
 onBeforeUnmount(() => {
 	unmounted = true;
 	game?.destroy();
 });
 
 defineExpose({
-	spin: (options: SpinOptions) => game?.spin(options),
-	buyFreeSpins: (options: SpinOptions) => game?.buyFreeSpins(options),
+	spin: (bet: number) => game?.spin(bet),
+	buyFreeSpins: (bet: number) => game?.buyFreeSpins(bet),
 	openBuy: () => game?.openBuy(),
 	cancelBuy: () => game?.cancelBuy(),
 });
