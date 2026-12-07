@@ -3,6 +3,7 @@ import { Spine } from '@esotericsoftware/spine-pixi-v8';
 import gsap from 'gsap';
 import { REELS } from '../constants/layout';
 import type { SymbolId } from '../constants/symbols';
+import { SYMBOL_DIM } from '../constants/timing';
 import { atlasKey, pictureKey, skeletonKey } from './assets';
 
 const idle = new Map<SymbolId, Spine[]>();
@@ -66,7 +67,7 @@ export class SymbolView extends Container {
 	}
 
 	dim(dimmed: boolean) {
-		gsap.to(this, { alpha: dimmed ? 0.35 : 1, duration: 0.25, overwrite: true });
+		gsap.to(this, { alpha: dimmed ? SYMBOL_DIM.alpha : 1, duration: SYMBOL_DIM.duration, overwrite: true });
 	}
 
 	private show() {

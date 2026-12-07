@@ -86,4 +86,5 @@ export const REELS = {
 	cellWidth: 197.25,
 	cellHeight: 201,
 	symbolScale: 1,
+	maskBleed: 20,
 };

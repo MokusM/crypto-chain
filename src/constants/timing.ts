@@ -41,3 +41,18 @@ export const CALM_SPIN: SpinTiming = {
 export const WIN_COUNT_DURATION = 0.8;
 
 export const MODAL_TIMING = { appear: 0.3, close: 0.3, countUp: 1.6, hold: 3.5, freeSpinsHold: 2.5 };
+
+export const MODAL_MOTION = {
+	pop: { from: 0.85, duration: 0.5, ease: 'back.out(1.6)' },
+	glow: { alpha: 0.65, duration: 1.4, grow: 1.04, growDuration: 2.2 },
+	float: { lift: [6, 12], tilt: 0.04, duration: [1.6, 2.4], delay: 0.6 },
+	title: { from: 0.3, duration: 0.55, ease: 'back.out(2.2)', delay: 0.1, grow: 1.03, growDuration: 1.1 },
+} as const;
+
+export const REEL_BLUR = { quality: 2, rampIn: 0.1 };
+
+export const SYMBOL_DIM = { alpha: 0.35, duration: 0.25 };
+
+export const BONUS_FLASH = { alpha: 0.75, in: 0.25, out: 0.6 };
+
+export const FREE_SPINS_COUNTER_MOTION = { pulse: 1.15, pulseDuration: 0.4, pulseEase: 'back.out(3)', fade: 0.35 };

@@ -2,6 +2,7 @@ import { Container, Text, type TextStyleOptions } from 'pixi.js';
 import gsap from 'gsap';
 import { DIGITAL_FONT, LABEL_FONT } from '../constants/layout';
 import type { CounterSpec } from '../constants/scenes';
+import { FREE_SPINS_COUNTER_MOTION } from '../constants/timing';
 import { createLayer } from './createLayer';
 
 const LIT: TextStyleOptions = {
@@ -69,14 +70,19 @@ export class FreeSpinsCounter extends Container {
 	}
 
 	pulse() {
-		gsap.fromTo(this.digits.scale, { x: 1.15, y: 1.15 }, { x: 1, y: 1, duration: 0.4, ease: 'back.out(3)' });
+		const { pulse, pulseDuration, pulseEase } = FREE_SPINS_COUNTER_MOTION;
+		gsap.fromTo(
+			this.digits.scale,
+			{ x: pulse, y: pulse },
+			{ x: 1, y: 1, duration: pulseDuration, ease: pulseEase },
+		);
 	}
 
 	show(visible: boolean) {
 		this.visible = true;
 		return gsap.to(this, {
 			alpha: visible ? 1 : 0,
-			duration: 0.35,
+			duration: FREE_SPINS_COUNTER_MOTION.fade,
 			overwrite: true,
 			onComplete: () => {
 				this.visible = visible;

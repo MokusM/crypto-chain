@@ -2,7 +2,7 @@ import { BlurFilter, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import gsap from 'gsap';
 import { REELS } from '../constants/layout';
 import type { SymbolId } from '../constants/symbols';
-import type { SpinTiming } from '../constants/timing';
+import { REEL_BLUR, type SpinTiming } from '../constants/timing';
 import type { Cell } from '../slot/evaluate';
 import { STRIPS } from '../slot/strips';
 import { at } from '../utils/at';
@@ -37,9 +37,9 @@ export class Reels extends Container {
 		const spinLayer = new Container({ label: 'spin-layer' });
 		const mask = new Graphics()
 			.rect(
-				(-REELS.columns / 2) * REELS.cellWidth - 20,
+				(-REELS.columns / 2) * REELS.cellWidth - REELS.maskBleed,
 				(-REELS.rows / 2) * REELS.cellHeight,
-				REELS.columns * REELS.cellWidth + 40,
+				REELS.columns * REELS.cellWidth + REELS.maskBleed * 2,
 				REELS.rows * REELS.cellHeight,
 			)
 			.fill(0xffffff);
@@ -56,7 +56,7 @@ export class Reels extends Container {
 			});
 			return {
 				strip,
-				blur: new BlurFilter({ strengthX: 0, strengthY: 0, quality: 2 }),
+				blur: new BlurFilter({ strengthX: 0, strengthY: 0, quality: REEL_BLUR.quality }),
 				views,
 				source: at(STRIPS, column),
 			};
@@ -124,7 +124,7 @@ export class Reels extends Container {
 					blur.strengthY = 0;
 					if (timing.blur) strip.filters = [blur];
 				})
-				.to(blur, { strengthY: timing.blur, duration: 0.1 }, '<')
+				.to(blur, { strengthY: timing.blur, duration: REEL_BLUR.rampIn }, '<')
 				.to(strip, { y: distance + timing.bounce * REELS.cellHeight, duration, ease: 'power1.in' }, '<')
 				.call(() => {
 					strip.filters = [];

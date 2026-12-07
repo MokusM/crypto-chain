@@ -2,7 +2,7 @@ import { Container, FillGradient, Graphics, Sprite, Text, type TextStyleOptions 
 import gsap from 'gsap';
 import { DESIGN, DIGITAL_FONT } from '../constants/layout';
 import { MODAL_SHADE, type ModalPiece, type ModalSpec, type Placement, type ValueLook } from '../constants/modals';
-import { MODAL_TIMING } from '../constants/timing';
+import { MODAL_MOTION, MODAL_TIMING } from '../constants/timing';
 
 const GLOW = { alpha: 0.75, blur: 22, distance: 3, angle: Math.PI / 2 };
 
@@ -126,19 +126,20 @@ export class Modal extends Container {
 
 	private animate() {
 		if (calm.matches) return;
+		const { glow, float, title } = MODAL_MOTION;
 		for (const { sprite, piece } of this.moving) {
 			const { x, y } = sprite.scale;
 			if (piece.motion === 'glow') {
 				this.loops.push(
 					gsap.fromTo(
 						sprite,
-						{ alpha: 0.65 },
-						{ alpha: 1, duration: 1.4, ease: 'sine.inOut', yoyo: true, repeat: -1 },
+						{ alpha: glow.alpha },
+						{ alpha: 1, duration: glow.duration, ease: 'sine.inOut', yoyo: true, repeat: -1 },
 					),
 					gsap.to(sprite.scale, {
-						x: x * 1.04,
-						y: y * 1.04,
-						duration: 2.2,
+						x: x * glow.grow,
+						y: y * glow.grow,
+						duration: glow.growDuration,
 						ease: 'sine.inOut',
 						yoyo: true,
 						repeat: -1,
@@ -148,10 +149,10 @@ export class Modal extends Container {
 			if (piece.motion === 'float') {
 				this.loops.push(
 					gsap.to(sprite, {
-						y: sprite.y - gsap.utils.random(6, 12),
-						rotation: gsap.utils.random(-0.04, 0.04),
-						duration: gsap.utils.random(1.6, 2.4),
-						delay: gsap.utils.random(0, 0.6),
+						y: sprite.y - gsap.utils.random(...float.lift),
+						rotation: gsap.utils.random(-float.tilt, float.tilt),
+						duration: gsap.utils.random(...float.duration),
+						delay: gsap.utils.random(0, float.delay),
 						ease: 'sine.inOut',
 						yoyo: true,
 						repeat: -1,
@@ -164,13 +165,13 @@ export class Modal extends Container {
 						.timeline()
 						.fromTo(
 							sprite.scale,
-							{ x: x * 0.3, y: y * 0.3 },
-							{ x, y, duration: 0.55, ease: 'back.out(2.2)', delay: 0.1 },
+							{ x: x * title.from, y: y * title.from },
+							{ x, y, duration: title.duration, ease: title.ease, delay: title.delay },
 						)
 						.to(sprite.scale, {
-							x: x * 1.03,
-							y: y * 1.03,
-							duration: 1.1,
+							x: x * title.grow,
+							y: y * title.grow,
+							duration: title.growDuration,
 							ease: 'sine.inOut',
 							yoyo: true,
 							repeat: -1,
@@ -221,8 +222,8 @@ export class Modal extends Container {
 				.to(this, { alpha: 1, duration: MODAL_TIMING.appear })
 				.fromTo(
 					this.content.scale,
-					{ x: calm.matches ? 1 : 0.85, y: calm.matches ? 1 : 0.85 },
-					{ x: 1, y: 1, duration: 0.5, ease: 'back.out(1.6)' },
+					{ x: calm.matches ? 1 : MODAL_MOTION.pop.from, y: calm.matches ? 1 : MODAL_MOTION.pop.from },
+					{ x: 1, y: 1, duration: MODAL_MOTION.pop.duration, ease: MODAL_MOTION.pop.ease },
 					'<',
 				)
 				.to(counter, {

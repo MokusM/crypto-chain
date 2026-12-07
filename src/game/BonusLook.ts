@@ -1,5 +1,6 @@
 import { Graphics } from 'pixi.js';
 import gsap from 'gsap';
+import { BONUS_FLASH } from '../constants/timing';
 import type { BuiltScene } from './Scene';
 
 const COVER = 20000;
@@ -34,12 +35,12 @@ export class BonusLook {
 		}
 		return new Promise<void>((resolve) => {
 			gsap.timeline({ onComplete: resolve })
-				.to(this.overlay, { alpha: 0.75, duration: 0.25, ease: 'power2.in' })
+				.to(this.overlay, { alpha: BONUS_FLASH.alpha, duration: BONUS_FLASH.in, ease: 'power2.in' })
 				.call(() => {
 					this.bonus = bonus;
 					this.apply();
 				})
-				.to(this.overlay, { alpha: 0, duration: 0.6, ease: 'power2.out' });
+				.to(this.overlay, { alpha: 0, duration: BONUS_FLASH.out, ease: 'power2.out' });
 		});
 	}
 
