@@ -11,7 +11,7 @@
 		>
 			<h2 id="restart-title" class="restart__title">Restart the game?</h2>
 			<p id="restart-text" class="restart__text">
-				Balance goes back to {{ format(START_BALANCE) }} and the bet to {{ format(START_BET) }}.
+				Balance goes back to {{ money(START_BALANCE) }} and the bet to {{ money(START_BET) }}.
 			</p>
 			<div class="restart__actions">
 				<button class="restart__button" type="button" @click="emit('cancel')">Cancel</button>
@@ -31,15 +31,14 @@
 <script setup lang="ts">
 import { onMounted, useTemplateRef } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
-import { CURRENCY, START_BALANCE, START_BET } from '../constants/hud';
+import { START_BALANCE, START_BET } from '../constants/hud';
+import { money } from '../utils/format';
 import { useFocusTrap } from '../composables/useFocusTrap';
 
 const emit = defineEmits<{ confirm: []; cancel: [] }>();
 
 const dialog = useTemplateRef<HTMLElement>('dialog');
 const confirm = useTemplateRef<HTMLButtonElement>('confirm');
-const numbers = new Intl.NumberFormat('en-US');
-const format = (value: number) => `${numbers.format(value)} ${CURRENCY}`;
 
 useFocusTrap(dialog);
 onKeyStroke('Escape', () => emit('cancel'));

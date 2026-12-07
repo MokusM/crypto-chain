@@ -65,9 +65,10 @@ import BuyDialog from './components/BuyDialog.vue';
 import PaytableDialog from './components/PaytableDialog.vue';
 import RestartDialog from './components/RestartDialog.vue';
 import { sound } from './audio/Sound';
-import { BETS, CURRENCY, START_BALANCE, START_BET, START_BET_INDEX } from './constants/hud';
+import { BETS, START_BALANCE, START_BET, START_BET_INDEX } from './constants/hud';
 import { BUY_FREE_SPINS } from './constants/paytable';
 import type { StageLayout } from './game/createGame';
+import { money } from './utils/format';
 
 const stage = useTemplateRef('stage');
 const layout = ref<StageLayout>();
@@ -87,8 +88,6 @@ const freeSpinsLeft = ref<number | null>(null);
 const modal = ref(false);
 const announcement = ref('');
 
-const numbers = new Intl.NumberFormat('en-US');
-
 const buyKey = computed(() => {
 	const area = layout.value?.buy;
 	return area
@@ -99,7 +98,7 @@ const buyKey = computed(() => {
 async function announce(win: number) {
 	announcement.value = '';
 	await nextTick();
-	if (win > 0) announcement.value = `Win: ${numbers.format(win)} ${CURRENCY}`;
+	if (win > 0) announcement.value = `Win: ${money(win)}`;
 }
 
 const blocked = computed(() => !ready.value || buying.value || paytable.value || restarting.value);

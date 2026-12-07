@@ -12,7 +12,7 @@ import { spin as spinSlot } from '../slot/spin';
 import { loadAssets, loadBonus, loadModals, loadScene } from './assets';
 import { sound } from '../audio/Sound';
 import { BonusLook } from './BonusLook';
-import { money } from './format';
+import { money } from '../utils/format';
 import { loadFonts } from './fonts';
 import { FreeSpinsCounter } from './FreeSpinsCounter';
 import { Modal, type ModalContent } from './Modal';

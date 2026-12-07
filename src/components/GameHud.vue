@@ -33,7 +33,7 @@
 			>
 				<HudIcon name="minus" />
 			</button>
-			<p class="hud__bet" aria-live="polite">{{ format(bet) }}</p>
+			<p class="hud__bet" aria-live="polite">{{ money(bet) }}</p>
 			<button
 				class="hud__bet-button hud__bet-button--up"
 				type="button"
@@ -83,7 +83,7 @@
 		</p>
 
 		<p class="hud__balance">
-			Balance: <strong>{{ format(balance) }}</strong>
+			Balance: <strong>{{ money(balance) }}</strong>
 		</p>
 	</div>
 </template>
@@ -91,7 +91,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { StageLayout } from '../game/createGame';
-import { CURRENCY } from '../constants/hud';
+import { money } from '../utils/format';
 import AutoplayMenu from './AutoplayMenu.vue';
 import HudIcon from './HudIcon.vue';
 
@@ -134,8 +134,6 @@ const pick = (count: number) => {
 	emit('autoplay', count);
 };
 
-const numbers = new Intl.NumberFormat('en-US');
-const format = (value: number) => `${numbers.format(value)} ${CURRENCY}`;
 
 const style = computed(() => ({
 	left: `${props.layout.hudLeft}px`,

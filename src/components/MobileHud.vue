@@ -39,7 +39,7 @@
 				>
 					<HudIcon name="minus" />
 				</button>
-				<p class="mobile-hud__pill" aria-live="polite">{{ format(bet) }}</p>
+				<p class="mobile-hud__pill" aria-live="polite">{{ money(bet) }}</p>
 				<button
 					class="mobile-hud__step mobile-hud__step--up"
 					type="button"
@@ -107,10 +107,10 @@
 			</button>
 
 			<p class="mobile-hud__text mobile-hud__text--bet">
-				Bet: <strong>{{ format(bet) }}</strong>
+				Bet: <strong>{{ money(bet) }}</strong>
 			</p>
 			<p class="mobile-hud__text mobile-hud__text--balance">
-				Balance: <strong>{{ format(balance) }}</strong>
+				Balance: <strong>{{ money(balance) }}</strong>
 			</p>
 		</div>
 
@@ -123,7 +123,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { StageLayout } from '../game/createGame';
-import { CURRENCY } from '../constants/hud';
+import { money } from '../utils/format';
 import AutoplayMenu from './AutoplayMenu.vue';
 import HudIcon from './HudIcon.vue';
 
@@ -158,8 +158,6 @@ type Panel = 'menu' | 'bet' | 'auto';
 
 const panel = ref<Panel | null>(null);
 
-const numbers = new Intl.NumberFormat('en-US');
-const format = (value: number) => `${numbers.format(value)} ${CURRENCY}`;
 
 const toggle = (name: Panel) => {
 	panel.value = panel.value === name ? null : name;

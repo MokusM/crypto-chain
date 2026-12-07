@@ -2,7 +2,7 @@ import { BitmapFont, BitmapText, Cache, FillGradient, type TextStyleOptions } fr
 import gsap from 'gsap';
 import { WIN_COUNTER } from '../constants/layout';
 import { WIN_COUNT_DURATION } from '../constants/timing';
-import { spaced } from './format';
+import { spaced } from '../utils/format';
 
 const STYLE: TextStyleOptions = {
 	fontFamily: WIN_COUNTER.font,

@@ -14,7 +14,7 @@
 
 			<h2 id="paytable-title" class="paytable__title">Paytable</h2>
 			<p class="paytable__lead">
-				Wins for a bet of <strong>{{ format(bet) }}</strong> on {{ PAYLINES.length }} lines, paid left to right.
+				Wins for a bet of <strong>{{ money(bet) }}</strong> on {{ PAYLINES.length }} lines, paid left to right.
 			</p>
 
 			<ul class="paytable__symbols">
@@ -25,7 +25,7 @@
 						<dl class="paytable__pays">
 							<template v-for="count in COUNTS" :key="count">
 								<dt>{{ count }}×</dt>
-								<dd>{{ format((symbol.pays[count] * bet) / PAYLINES.length) }}</dd>
+								<dd>{{ money((symbol.pays[count] * bet) / PAYLINES.length) }}</dd>
 							</template>
 						</dl>
 					</div>
@@ -45,7 +45,7 @@
 					<p>
 						<strong>Scatter</strong> pays anywhere on the reels:
 						<template v-for="(pay, count, index) in SCATTER_PAYS" :key="count">
-							{{ index ? ', ' : '' }}{{ count }} pay {{ format(pay * bet) }}
+							{{ index ? ', ' : '' }}{{ count }} pay {{ money(pay * bet) }}
 						</template>
 						and start {{ freeSpinsText }} free spins.
 					</p>
@@ -54,7 +54,7 @@
 					<p>
 						<strong>Free spins</strong> run on reels with more Wild and top symbols. Scatters during the
 						bonus add more spins. <strong>Buy Free Spins</strong> starts {{ BUY_FREE_SPINS.spins }} spins at
-						once for {{ format(BUY_FREE_SPINS.price * bet) }}.
+						once for {{ money(BUY_FREE_SPINS.price * bet) }}.
 					</p>
 				</article>
 			</div>
@@ -84,7 +84,7 @@
 <script setup lang="ts">
 import { onMounted, useTemplateRef } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
-import { CURRENCY } from '../constants/hud';
+import { money } from '../utils/format';
 import { BUY_FREE_SPINS, FREE_SPINS_AWARD, LINE_PAYS, PAYLINES, RTP, SCATTER_PAYS } from '../constants/paytable';
 import { SYMBOL_IDS, SYMBOL_NAMES, SYMBOLS, type SymbolId } from '../constants/symbols';
 import { useFocusTrap } from '../composables/useFocusTrap';
@@ -95,8 +95,6 @@ const emit = defineEmits<{ close: [] }>();
 const COUNTS = [5, 4, 3] as const;
 
 const panel = useTemplateRef<HTMLElement>('panel');
-const numbers = new Intl.NumberFormat('en-US');
-const format = (value: number) => `${numbers.format(Math.round(value))} ${CURRENCY}`;
 const picture = (id: SymbolId) => `${import.meta.env.BASE_URL}spine/${SYMBOLS[id].folder}/static.webp`;
 
 const paying = SYMBOL_IDS.flatMap((id) => {
