@@ -94,7 +94,7 @@ npm run build
 - рамка, лого, клавіатура, ніжка монітора — на місцях з макета, звірено накладанням
 - панель керування в HTML (`GameHud.vue`): ставка від 1 000 до 500 000 FUN, баланс, звук, турбо; розміри, кольори й шрифт (Oswald) зняті з макета й звірені до пікселя
 - спін: барабани з розгоном, розмиттям у русі, зупинкою по черзі й відскоком; турбо; пробіл або Enter; при `prefers-reduced-motion` — коротка версія без розмиття й відскоку
-- математика в `src/slot` без Pixi: генератор з зерном (`?seed=7` повторює ту саму серію), 10 ліній, дикий символ замінює все, крім scatter
+- математика в `src/slot` без Pixi: генератор з зерном (`?seed=7` повторює ту саму серію) — mulberry32, звичайний генератор для демо, а не сертифікований RNG для гри на гроші; 10 ліній, дикий символ замінює все, крім scatter
 - показ виграшу: виграшні символи грають `win`, решта притухає, табло «100 000» у рамці рахує суму
 - фріспіни: 3, 4, 5 scatter дають 10, 15, 20 спінів; у бонусі свої стрічки з більшою кількістю диких і дорогих символів; повторне випадання scatter додає спіни. Модалка «Free Spins Win», спалах і перехід у бонусну сцену з макета (плата, зелена рамка), лічильник на табло з макета — цифри DSEG7 стоять у його сегментах, табло рахує загальний виграш бонусу, модалка «Total Win» і повернення в базову гру
 - Big Win: модалка, коли один спін дає 10 × ставки або більше
@@ -142,7 +142,7 @@ Crypto Chain is a demo version of a 5 × 3 slot, rebuilt from the original Figma
 - Stack: Vite, Vue 3, TypeScript, SCSS, PixiJS 8, `@esotericsoftware/spine-pixi-v8` 4.2.x, GSAP.
 - Run: `npm install`, `npm run dev` (port 5189, Node 22+). Checks, the same as in CI before the build: `npm run lint`, `npm test`, `npm run build`.
 - Two layouts from Figma, landscape (1932 × 940) and portrait (780 × 1416), switched by screen orientation; each layout loads only its own art, the bonus art loads after the game starts.
-- Game logic lives in `src/slot` without Pixi: seeded random (`?seed=7`), 10 lines, wild, scatter, free spins with retriggers. The exact RTP is 98.1055%, computed by enumerating every reel position (`npm run rtp`) and checked by unit tests against an analytic calculation in `src/slot/rtp.ts`.
+- Game logic lives in `src/slot` without Pixi: seeded random (`?seed=7`; mulberry32, fine for a demo, not a certified RNG), 10 lines, wild, scatter, free spins with retriggers. The exact RTP is 98.1055%, computed by enumerating every reel position (`npm run rtp`) and checked by unit tests against an analytic calculation in `src/slot/rtp.ts`.
 - The round is an explicit state machine (`src/game/round.ts`): idle, buy dialog, spinning, showing a win, Big Win, bonus intro, free spins, total win, bonus outro, with every transition in one table and unit tests; `App.vue` reads that state instead of its own flags.
 - Keyboard and accessibility: Space or Enter spins, Tab reaches every control including Buy Free Spins, dialogs trap focus and close on Escape, wins are announced via `aria-live`, `prefers-reduced-motion` gets a calm version.
 - Art rights: the Figma art (`public/images`) belongs to the designer, the Spine animations (`public/spine`) to the animator of the original project. They are here only to show this demo version of the slot and may not be reused.
