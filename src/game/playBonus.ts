@@ -22,7 +22,7 @@ export async function playBonus(game: GameParts, awarded: number, bet: number) {
 	for (const step of freeSpinRounds(random, bet, awarded)) {
 		const { outcome, left } = step;
 		round.send({ type: 'freeSpin', left: left - outcome.freeSpins });
-		await spinReels(game, outcome.columns);
+		await spinReels(game, outcome);
 		total = step.total;
 		await showWin(game, outcome, total, bet);
 		if (outcome.freeSpins > 0) {

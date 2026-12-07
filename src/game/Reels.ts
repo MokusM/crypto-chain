@@ -4,13 +4,18 @@ import { REELS } from '../constants/layout';
 import type { SymbolId } from '../constants/symbols';
 import { REEL_BLUR, type SpinTiming } from '../constants/timing';
 import type { Cell } from '../slot/evaluate';
-import { STRIPS } from '../slot/strips';
 import { at } from '../utils/at';
 import { pictureKey } from './assets';
 import { SymbolView } from './SymbolView';
 
 const rowY = (row: number) => (row - (REELS.rows - 1) / 2) * REELS.cellHeight;
 const columnX = (column: number) => (column - (REELS.columns - 1) / 2) * REELS.cellWidth;
+
+export interface ReelSpin {
+	columns: SymbolId[][];
+	strips: SymbolId[][];
+	stops: number[];
+}
 
 export interface ReelEvents {
 	onStop: (column: number) => void;
@@ -21,7 +26,7 @@ interface Reel {
 	strip: Container;
 	blur: BlurFilter;
 	views: SymbolView[];
-	source: SymbolId[];
+	sprites: Sprite[];
 }
 
 export class Reels extends Container {
@@ -58,16 +63,20 @@ export class Reels extends Container {
 				strip,
 				blur: new BlurFilter({ strengthX: 0, strengthY: 0, quality: REEL_BLUR.quality }),
 				views,
-				source: at(STRIPS, column),
+				sprites: [],
 			};
 		});
 
 		this.addChild(spinLayer, ...this.views());
 	}
 
-	spin(result: SymbolId[][], timing: SpinTiming) {
+	spin({ columns, strips, stops }: ReelSpin, timing: SpinTiming) {
 		this.dimAll(false);
-		return Promise.all(result.map((symbols, column) => this.spinColumn(column, symbols, timing)));
+		return Promise.all(
+			columns.map((symbols, column) =>
+				this.spinColumn(column, symbols, at(strips, column), at(stops, column), timing),
+			),
+		);
 	}
 
 	async showWins(cells: Cell[]) {
@@ -85,22 +94,27 @@ export class Reels extends Container {
 		return this.reels.flatMap((reel) => reel.views);
 	}
 
-	private spinColumn(column: number, result: SymbolId[], timing: SpinTiming) {
-		const { strip, blur, views, source } = at(this.reels, column);
+	private spinColumn(column: number, result: SymbolId[], source: SymbolId[], stop: number, timing: SpinTiming) {
+		const { strip, blur, views, sprites } = at(this.reels, column);
 		const duration = timing.duration + timing.stagger * column;
-		const start = Math.floor(Math.random() * source.length);
 		const filler = Array.from({ length: Math.ceil(timing.speed * duration) }, (_, index) =>
-			at(source, (start + index) % source.length),
+			at(source, (stop + REELS.rows + index) % source.length),
 		);
 		const sequence = [...result, ...filler, ...views.map((view) => view.id)];
 		const distance = (sequence.length - REELS.rows) * REELS.cellHeight;
 
-		strip.removeChildren().forEach((child) => child.destroy());
-		sequence.forEach((id, index) => {
-			const sprite = new Sprite({ texture: Texture.from(pictureKey(id)), anchor: 0.5 });
+		while (sprites.length < sequence.length) {
+			const sprite = new Sprite({ anchor: 0.5 });
 			sprite.scale.set(REELS.symbolScale);
-			sprite.y = rowY(index - (sequence.length - REELS.rows));
+			sprites.push(sprite);
 			strip.addChild(sprite);
+		}
+		sprites.forEach((sprite, index) => {
+			const id = sequence[index];
+			sprite.visible = id !== undefined;
+			if (!id) return;
+			sprite.texture = Texture.from(pictureKey(id));
+			sprite.y = rowY(index - (sequence.length - REELS.rows));
 		});
 		strip.y = 0;
 		strip.visible = true;

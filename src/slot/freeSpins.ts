@@ -1,10 +1,9 @@
-import type { SpinOutcome } from './evaluate';
 import type { Random } from './random';
-import { spin } from './spin';
+import { spin, type SpinResult } from './spin';
 import { FREE_STRIPS } from './strips';
 
 export interface FreeSpinStep {
-	outcome: SpinOutcome;
+	outcome: SpinResult;
 	left: number;
 	played: number;
 	total: number;

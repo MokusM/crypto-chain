@@ -92,7 +92,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 			round.send({ type: 'spin' });
 			const result = spinSlot(game.random, bet);
 			view.counter.hide();
-			await spinReels(game, result.columns);
+			await spinReels(game, result);
 			await showWin(game, result, result.total, bet);
 			const bonus = result.freeSpins > 0 ? await playBonus(game, result.freeSpins, bet) : 0;
 			return { win: result.total, bonus };
