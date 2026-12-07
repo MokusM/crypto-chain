@@ -58,6 +58,7 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	const view = createView(app);
 	const round = createRound((state) => {
 		if (state.freeSpinsLeft !== null) view.freeSpinsCounter.set(state.freeSpinsLeft);
+		view.buyButton.enable(state.phase === 'idle');
 		events.onRound(state);
 	});
 	const layout = await createLayout(view, events.onLayout);
@@ -71,12 +72,13 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 	const game: GameParts = { view, round, modals, layout, random: createRandom(seed), timing };
 
 	const openBuy = () => {
-		if (round.can({ type: 'openBuy' })) round.send({ type: 'openBuy' });
+		if (!round.can({ type: 'openBuy' })) return false;
+		round.send({ type: 'openBuy' });
+		return true;
 	};
 
 	view.buyButton.on('pointertap', () => {
-		sound.click();
-		openBuy();
+		if (openBuy()) sound.click();
 	});
 
 	const play = async (options: SpinOptions, steps: (bet: number) => Promise<RoundResult>) => {

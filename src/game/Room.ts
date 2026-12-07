@@ -57,8 +57,12 @@ export class BuyButton extends Container {
 	}
 
 	show(visible: boolean) {
-		this.eventMode = visible ? 'static' : 'none';
 		this.visible = visible;
+	}
+
+	enable(enabled: boolean) {
+		this.eventMode = enabled ? 'static' : 'none';
+		this.cursor = enabled ? 'pointer' : 'default';
 	}
 
 	screenArea(): Box {
