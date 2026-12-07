@@ -46,7 +46,7 @@ export const BONUS_LOGO: Layer = {
 	height: 180.12,
 };
 
-export const HUD = { y: 780, height: 160 };
+export const HUD = { y: 780 };
 
 export const WIN_COUNTER = { x: 476, y: 96, font: 'Fredoka Variable', fontSize: 48 };
 

@@ -45,7 +45,7 @@ export interface SceneSpec {
 	reels: { x: number; y: number; scale: number };
 	winCounter: { x: number; y: number; fontSize: number };
 	counter: CounterSpec;
-	hud: { y: number; height: number };
+	hud: { y: number };
 }
 
 export const DESKTOP_SCENE: SceneSpec = {
@@ -116,7 +116,7 @@ export const MOBILE_SCENE: SceneSpec = {
 		label: { x: 169.9, y: 903, fontSize: 17.5 },
 		digits: { right: 227.6, pitch: 37.67, y: 969.5, cells: 4, fontSize: 51.7 },
 	},
-	hud: { y: 1112, height: 304 },
+	hud: { y: 1112 },
 };
 
 export const SCENES: Record<SceneMode, SceneSpec> = { desktop: DESKTOP_SCENE, mobile: MOBILE_SCENE };

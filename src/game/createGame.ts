@@ -36,8 +36,6 @@ export interface SideHud {
 export interface StageLayout {
 	mode: SceneMode;
 	scale: number;
-	originX: number;
-	originY: number;
 	hudLeft: number;
 	hudTop: number;
 	hudWidth: number;
@@ -200,8 +198,6 @@ export async function createGame(host: HTMLElement, events: GameEvents) {
 		events.onLayout({
 			mode: current.mode,
 			scale,
-			originX: x,
-			originY: y,
 			hudLeft: Math.max(0, x),
 			hudTop: y + current.hud.y * scale,
 			hudWidth: Math.min(width, design.width * scale) / scale,

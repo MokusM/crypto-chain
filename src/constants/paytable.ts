@@ -26,8 +26,6 @@ export const LINE_PAYS: Partial<Record<SymbolId, Record<3 | 4 | 5, number>>> = {
 
 export const SCATTER_PAYS: Record<number, number> = { 3: 1, 4: 5, 5: 25 };
 
-export const FREE_SPINS_TRIGGER = 3;
-
 export const FREE_SPINS_AWARD: Record<number, number> = { 3: 10, 4: 15, 5: 20 };
 
 export const BUY_FREE_SPINS = { spins: 10, price: 15 };
