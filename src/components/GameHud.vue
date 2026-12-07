@@ -174,11 +174,18 @@ $grey: #d9d9d9;
 	}
 
 	&__small {
+		position: relative;
 		width: 32px;
 		height: 32px;
 		border-radius: 50%;
 		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%);
 		background: rgb(0 0 0 / 30%);
+
+		&::before {
+			content: '';
+			position: absolute;
+			inset: -12px -8px;
+		}
 
 		:deep(.icon) {
 			width: 16px;
